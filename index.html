@@ -458,7 +458,15 @@ textarea{resize:vertical;line-height:1.65}
           <div class="key-row"><div class="fg"><input type="password" id="sAnth" placeholder="sk-ant-..."></div>
           <button class="btn btn-s btn-sm" onclick="sk('tem_key','sAnth')">Save</button></div>
         </div>
-        <div class="fg"><label>Unsplash Access Key <span style="font-weight:300;opacity:.7">(optional — for images)</span></label>
+        <div class="fg"><label>Pexels API Key <span style="font-weight:300;opacity:.7">(recommended — free real photos, <a href="https://www.pexels.com/api/" target="_blank" style="color:var(--gold)">get one here</a>)</span></label>
+          <div class="key-row"><div class="fg"><input type="password" id="sPexels" placeholder="Pexels API Key"></div>
+          <button class="btn btn-s btn-sm" onclick="sk('tem_pexels','sPexels')">Save</button></div>
+        </div>
+        <div class="fg"><label>Google Maps API Key <span style="font-weight:300;opacity:.7">(for local guide articles — <a href="https://developers.google.com/maps/documentation/maps-static/get-api-key" target="_blank" style="color:var(--gold)">get one here</a>, free tier: 28k maps/month)</span></label>
+          <div class="key-row"><div class="fg"><input type="password" id="sGmaps" placeholder="Google Maps Static API Key"></div>
+          <button class="btn btn-s btn-sm" onclick="sk('tem_gmaps','sGmaps')">Save</button></div>
+        </div>
+        <div class="fg"><label>Unsplash Access Key <span style="font-weight:300;opacity:.7">(fallback if Pexels has no result)</span></label>
           <div class="key-row"><div class="fg"><input type="password" id="sUnsp" placeholder="Unsplash Access Key"></div>
           <button class="btn btn-s btn-sm" onclick="sk('tem_unsplash','sUnsp')">Save</button></div>
         </div>
@@ -758,6 +766,7 @@ FORMAT-SPECIFIC INSTRUCTIONS:
 - Overall structure to follow: ${fmt.structure}
 - CTA / closing style: ${fmt.ctaStyle}
 ${fmt.bonusTip?'- Bonus tip: '+fmt.bonusTip:''}
+${fmt.imageNote?'- Image guidance: '+fmt.imageNote:''}
 
 REGIONAL INSTRUCTION: ${regionNote}
 
@@ -874,27 +883,160 @@ async function wpProxy(path, method, body, isAutoPublish){
   return data;
 }
 
+// ─── IMAGE FETCHING ──────────────────────────────────────────
+async function fetchPexels(query){
+  const key=gk('tem_pexels');
+  if(!key)return null;
+  try{
+    const r=await fetch(`https://api.pexels.com/v1/search?query=${encodeURIComponent(query)}&per_page=1&orientation=landscape`,{headers:{Authorization:key}});
+    const d=await r.json();
+    return d.photos&&d.photos[0]?d.photos[0].src.large2x:null;
+  }catch{return null}
+}
+
+async function fetchUnsplash(query){
+  const key=gk('tem_unsplash');
+  if(!key)return null;
+  try{
+    const r=await fetch(`https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&per_page=1&orientation=landscape&client_id=${key}`);
+    const d=await r.json();
+    return d.results&&d.results[0]?d.results[0].urls.regular:null;
+  }catch{return null}
+}
+
+// Google Maps Static image for location-based content
+function fetchGoogleMap(locationQuery, region){
+  const key=gk('tem_gmaps');
+  if(!key)return null;
+  // Build a meaningful location string
+  const loc=encodeURIComponent((locationQuery+' '+region).replace(/malaysia \(general\)/i,'Malaysia').trim());
+  // Return a static map centred on the location — 800x450, zoom 15 for street level
+  return `https://maps.googleapis.com/maps/api/staticmap?center=${loc}&zoom=15&size=800x450&maptype=roadmap&markers=color:0xb07d2e%7C${loc}&style=feature:poi%7Celement:labels%7Cvisibility:on&key=${key}`;
+}
+
+// Detect if an image alt text is location/place-based
+function isLocationImage(alt){
+  const lower=alt.toLowerCase();
+  return /\b(shop|store|outlet|mall|street|jalan|area|location|map|place|restaurant|cafe|centre|center|address|neighbourhood|district|market|bazaar|row)\b/.test(lower);
+}
+
+// Detect article format from content
+function detectFmtFromContent(article){
+  const lower=article.toLowerCase();
+  if(/\baddress\b.*\bopening hours\b|\boperating hours\b.*\baddress\b/s.test(lower))return 'local_guide';
+  if(/\b(best|top)\s+\d+\b/.test(lower)&&/\baddress\b|\blocation\b/.test(lower))return 'local_guide';
+  return null;
+}
+
+// MASTER image fetch — smart routing by content type
+// alt = the [IMAGE: description] text
+// articleText = full article (to detect format)
+// region = selected region
+async function fetchImage(alt, articleText, region){
+  const gmapsKey=gk('tem_gmaps');
+  const q=alt.split(/[,\-–]/)[0].trim().split(' ').slice(0,5).join(' ');
+  const artFmt=articleText?detectFmtFromContent(articleText):null;
+
+  // Route 1: Google Maps for location images in local guide articles
+  if(gmapsKey&&(artFmt==='local_guide'||isLocationImage(alt))){
+    // Build location query from alt text + region
+    const locQ=alt.replace(/image of|photo of|picture of/gi,'').trim();
+    const mapUrl=fetchGoogleMap(locQ, region||'Malaysia');
+    if(mapUrl)return {url:mapUrl,source:'maps'};
+  }
+
+  // Route 2: Pexels (real photos, better for lifestyle/product)
+  const pexels=await fetchPexels(q);
+  if(pexels)return {url:pexels,source:'pexels'};
+
+  // Route 3: Unsplash fallback
+  const unsplash=await fetchUnsplash(q);
+  if(unsplash)return {url:unsplash,source:'unsplash'};
+
+  return null;
+}
+
+// Upload image URL to WordPress media library via proxy
+async function uploadImageToWP(imageUrl, altText){
+  try{
+    // Fetch the image as blob via our proxy to avoid CORS
+    const r=await fetch('/api/wp?path='+encodeURIComponent('/wp-json/tem/v1/upload')+'&imageUrl='+encodeURIComponent(imageUrl)+'&alt='+encodeURIComponent(altText),{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-wp-url':gk('tem_wp_url').replace(/\/+$/,''),
+        'x-wp-auth':'Basic '+btoa(gk('tem_wp_user')+':'+gk('tem_wp_pass')),
+      },
+    });
+    if(!r.ok)return null;
+    const d=await r.json();
+    return d.id||null;
+  }catch{return null}
+}
+
 async function publishWP(art,titleOverride){
-  const wpUrl=gk('tem_wp_url'),wpUser=gk('tem_wp_user'),wpPass=gk('tem_wp_pass');
-  if(!wpUrl||!wpUser||!wpPass){toast('Configure WordPress credentials in Settings');return null}
+  const rawUrl=gk('tem_wp_url'),wpUser=gk('tem_wp_user'),wpPass=gk('tem_wp_pass');
+  if(!rawUrl||!wpUser||!wpPass){toast('Configure WordPress credentials in Settings');return null}
   const article=art||S.article;
   if(!article){toast('No article to publish');return null}
   const title=titleOverride||S.title||S.kw||'Untitled';
   const isAutoPublish=!!art;
   if(!isAutoPublish)ld('lPub',true);
   try{
-    const metaM=article.match(/META:\s*(.+)/),slugM=article.match(/SLUG:\s*(.+)/);
+    // ── Extract META and SLUG before stripping ──────────────
+    const metaM=article.match(/META:\s*(.+)/);
+    const slugM=article.match(/SLUG:\s*(.+)/);
     const excerpt=metaM?metaM[1].trim():'';
     const slug=slugM?slugM[1].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'):'';
+
+    // ── Strip META/SLUG lines from article body ─────────────
+    const cleanArticle=article
+      .replace(/^META:.*$/m,'')
+      .replace(/^SLUG:.*$/m,'')
+      .replace(/\n{3,}/g,'\n\n')
+      .trim();
+
+    // ── Convert markdown to Gutenberg blocks ────────────────
+    // Resolve [IMAGE:] placeholders — fetch real images
+    toast('Fetching images...');
+    const imageMap={};
+    const imgMatches=[...cleanArticle.matchAll(/\[IMAGE:\s*(.+?)\]/g)];
+    const region=document.getElementById('wRegion')?.value||document.getElementById('bRegion')?.value||'Malaysia';
+    for(const m of imgMatches){
+      const alt=m[1].trim();
+      if(!imageMap[alt]){
+        const result=await fetchImage(alt, cleanArticle, region);
+        if(result)imageMap[alt]=result.url;
+      }
+    }
+
+    const content=mdToBlocks(cleanArticle,imageMap);
+
+    // ── Fetch and upload featured image ─────────────────────
+    toast('Uploading featured image...');
+    let featuredMediaId=null;
+    // For featured image: prefer Pexels/Unsplash (not Maps) for a lifestyle/product shot
+    const featuredResult=await fetchPexels(title.split(' ').slice(0,4).join(' '))
+      .then(u=>u?{url:u}:null)
+      .catch(()=>null)
+      || await fetchUnsplash(title.split(' ').slice(0,4).join(' ')).then(u=>u?{url:u}:null).catch(()=>null);
+    if(featuredResult?.url){
+      featuredMediaId=await uploadImageToWP(featuredResult.url,title);
+    }
+
+    // ── Get/create category ─────────────────────────────────
     const catName=PILLARS[detectPillar(article)]?.cat||'The Everyday Men';
     const catId=await getOrCreateCat(catName);
-    const post=await wpProxy('/wp-json/wp/v2/posts','POST',{
-      title, content:mdToBlocks(article), excerpt, slug,
-      status:'draft', categories:catId?[catId]:[],
-    });
-    toast('✅ Draft saved: "'+title.slice(0,40)+'"');
+
+    // ── Create the post ─────────────────────────────────────
+    toast('Publishing to WordPress...');
+    const postData={title,content,excerpt,slug,status:'draft',categories:catId?[catId]:[]};
+    if(featuredMediaId)postData.featured_media=featuredMediaId;
+
+    const post=await wpProxy('/wp-json/wp/v2/posts','POST',postData);
+    toast('✅ Published: "'+title.slice(0,40)+'"');
     if(!isAutoPublish&&document.getElementById('pubResult'))
-      document.getElementById('pubResult').innerHTML=`<div class="alert ok" style="margin-top:10px">✅ Draft saved — <a href="${gk('tem_wp_url').replace(/\/+$/,'')}/wp-admin/post.php?post=${post.id}&action=edit" target="_blank" style="color:inherit;text-decoration:underline">Edit in WordPress →</a></div>`;
+      document.getElementById('pubResult').innerHTML=`<div class="alert ok" style="margin-top:10px">✅ Draft saved${featuredMediaId?' with featured image':''} — <a href="${rawUrl.replace(/\/+$/,'')}/wp-admin/post.php?post=${post.id}&action=edit" target="_blank" style="color:inherit;text-decoration:underline">Edit in WordPress →</a></div>`;
     if(!isAutoPublish)ld('lPub',false);
     return post;
   }catch(e){
@@ -924,18 +1066,112 @@ async function getOrCreateCat(name){
   }catch{return null}
 }
 
-function mdToBlocks(md){
-  let html='',inList=false,listTag='';
+function inlineFormat(text){
+  // Convert markdown inline syntax to HTML
+  // Bold **text** or __text__
+  text=text.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+  text=text.replace(/__(.+?)__/g,'<strong>$1</strong>');
+  // Italic *text* or _text_ (not inside words)
+  text=text.replace(/\*([^*]+?)\*/g,'<em>$1</em>');
+  text=text.replace(/(?<![a-zA-Z])_([^_]+?)_(?![a-zA-Z])/g,'<em>$1</em>');
+  // Inline code `code`
+  text=text.replace(/`([^`]+?)`/g,'<code>$1</code>');
+  // Links [text](url)
+  text=text.replace(/\[([^\]]+?)\]\(([^)]+?)\)/g,'<a href="$2">$1</a>');
+  return text;
+}
+
+function mdToBlocks(md, imageMap){
+  imageMap=imageMap||{};
+  let html='',inList=false,listTag='',inTable=false,tableRows=[];
+
+  const flushList=()=>{
+    if(inList){html+=`</${listTag}><!-- /wp:list -->\n`;inList=false;listTag=''}
+  };
+  const flushTable=()=>{
+    if(inTable&&tableRows.length){
+      let tHtml='<figure class="wp-block-table"><table>';
+      tableRows.forEach((row,i)=>{
+        const cells=row.split('|').map(c=>c.trim()).filter(c=>c&&!/^[-:]+$/.test(c));
+        if(!cells.length)return;
+        const tag=i===0?'th':'td';
+        tHtml+=`<tr>${cells.map(c=>`<${tag}>${inlineFormat(c)}</${tag}>`).join('')}</tr>`;
+      });
+      tHtml+='</table></figure>';
+      html+=`<!-- wp:table -->${tHtml}<!-- /wp:table -->\n`;
+      inTable=false;tableRows=[];
+    }
+  };
+
   for(const line of md.split('\n')){
-    if(/^META:|^SLUG:/.test(line))continue;
-    if(line.startsWith('## ')){if(inList){html+=`</${listTag}><!-- /wp:list -->`;inList=false}html+=`<!-- wp:heading --><h2>${line.slice(3)}</h2><!-- /wp:heading -->\n`}
-    else if(line.startsWith('### ')){html+=`<!-- wp:heading {"level":3} --><h3>${line.slice(4)}</h3><!-- /wp:heading -->\n`}
-    else if(/^[\*\-] /.test(line)){if(!inList){html+='<!-- wp:list --><ul>';inList=true;listTag='ul'}html+=`<li>${line.slice(2)}</li>`}
-    else if(/^\d+\. /.test(line)){if(!inList){html+='<!-- wp:list {"ordered":true} --><ol>';inList=true;listTag='ol'}html+=`<li>${line.replace(/^\d+\. /,'')}</li>`}
-    else if(/\[IMAGE:/.test(line)){if(inList){html+=`</${listTag}><!-- /wp:list -->`;inList=false}const alt=line.match(/\[IMAGE:\s*(.+?)\]/)?.[1]||'image';html+=`<!-- wp:image --><figure class="wp-block-image"><img src="" alt="${alt}"/><figcaption>${alt}</figcaption></figure><!-- /wp:image -->\n`}
-    else if(line.trim()){if(inList){html+=`</${listTag}><!-- /wp:list -->`;inList=false}html+=`<!-- wp:paragraph --><p>${line}</p><!-- /wp:paragraph -->\n`}
-    else{if(inList){html+=`</${listTag}><!-- /wp:list -->`;inList=false}}
+    // Skip META/SLUG lines entirely
+    if(/^META:\s/i.test(line)||/^SLUG:\s/i.test(line))continue;
+
+    // Table rows
+    if(/^\|.+\|/.test(line)){
+      flushList();
+      inTable=true;
+      tableRows.push(line);
+      continue;
+    } else if(inTable){
+      flushTable();
+    }
+
+    // H2
+    if(/^## /.test(line)){
+      flushList();
+      html+=`<!-- wp:heading --><h2>${inlineFormat(line.slice(3).trim())}</h2><!-- /wp:heading -->\n`;
+    }
+    // H3
+    else if(/^### /.test(line)){
+      flushList();
+      html+=`<!-- wp:heading {"level":3} --><h3>${inlineFormat(line.slice(4).trim())}</h3><!-- /wp:heading -->\n`;
+    }
+    // H4
+    else if(/^#### /.test(line)){
+      flushList();
+      html+=`<!-- wp:heading {"level":4} --><h4>${inlineFormat(line.slice(5).trim())}</h4><!-- /wp:heading -->\n`;
+    }
+    // Unordered list
+    else if(/^[\*\-] /.test(line)){
+      if(!inList||listTag!=='ul'){flushList();html+='<!-- wp:list --><ul>';inList=true;listTag='ul'}
+      html+=`<li>${inlineFormat(line.slice(2).trim())}</li>`;
+    }
+    // Ordered list
+    else if(/^\d+\. /.test(line)){
+      if(!inList||listTag!=='ol'){flushList();html+='<!-- wp:list {"ordered":true} --><ol>';inList=true;listTag='ol'}
+      html+=`<li>${inlineFormat(line.replace(/^\d+\. /,'').trim())}</li>`;
+    }
+    // Image placeholder
+    else if(/\[IMAGE:/i.test(line)){
+      flushList();
+      const alt=(line.match(/\[IMAGE:\s*(.+?)\]/i)||[])[1]||'Image';
+      const src=imageMap[alt]||imageMap[alt.trim()]||'';
+      if(src){
+        html+=`<!-- wp:image {"sizeSlug":"large"} --><figure class="wp-block-image size-large"><img src="${src}" alt="${alt}"/><figcaption>${alt}</figcaption></figure><!-- /wp:image -->\n`;
+      } else {
+        // No image found — leave a comment so editor knows what image is needed
+        html+=`<!-- wp:paragraph --><p><em>[Image needed: ${alt}]</em></p><!-- /wp:paragraph -->\n`;
+      }
+    }
+    // Horizontal rule
+    else if(/^---+$/.test(line.trim())){
+      flushList();
+      html+='<!-- wp:separator --><hr class="wp-block-separator"/><!-- /wp:separator -->\n';
+    }
+    // Non-empty line = paragraph
+    else if(line.trim()){
+      flushList();
+      html+=`<!-- wp:paragraph --><p>${inlineFormat(line.trim())}</p><!-- /wp:paragraph -->\n`;
+    }
+    // Empty line
+    else{
+      flushList();
+      flushTable();
+    }
   }
+  flushList();
+  flushTable();
   return html;
 }
 
@@ -1138,6 +1374,7 @@ FORMAT INSTRUCTIONS:
 - Structure: ${fmt.structure}
 - CTA: ${fmt.ctaStyle}
 ${fmt.bonusTip?'- Bonus: '+fmt.bonusTip:''}
+${fmt.imageNote?'- Image [IMAGE:] descriptions: '+fmt.imageNote:''}
 
 REGIONAL: ${regionNote}
 
@@ -1315,7 +1552,7 @@ async function testWPConnection(){
 }
 
 function loadSettings(){
-  const map={sAnth:'tem_key',sUnsp:'tem_unsplash',sWpUrl:'tem_wp_url',sWpUser:'tem_wp_user',sWpPass:'tem_wp_pass',sName:'tem_author_name',sExp:'tem_author_exp',sBio:'tem_author_bio',sSocial:'tem_author_social'};
+  const map={sAnth:'tem_key',sPexels:'tem_pexels',sUnsp:'tem_unsplash',sGmaps:'tem_gmaps',sWpUrl:'tem_wp_url',sWpUser:'tem_wp_user',sWpPass:'tem_wp_pass',sName:'tem_author_name',sExp:'tem_author_exp',sBio:'tem_author_bio',sSocial:'tem_author_social'};
   for(const[id,key]of Object.entries(map)){const v=gk(key),el=document.getElementById(id);if(v&&el)el.value=v}
 }
 
@@ -1376,94 +1613,117 @@ function populateRegions(){
 
 // ─── ARTICLE FORMATS ─────────────────────────────────────────
 const FORMATS = {
+
   listicle:{
     name:'Listicle',
-    h2Pattern:'Use numbered or themed H2 sections, each covering one item/tip/option. E.g. "## 1. The Victorinox Spartan: Best All-Rounder"',
-    introStyle:`Open with the problem or desire, then immediately promise the list. E.g. "Whether you are shopping for yourself or as a gift, here are the X best..."`,
-    structure:'Intro → [N numbered H2 sections, each 150–250 words with a mini-verdict] → Quick Comparison Table (markdown) → How We Chose → Conclusion',
-    ctaStyle:'End with a clear recommendation for different buyer types.',
-    bonusTip:'Include a "Quick Picks" summary near the top for scanners.',
+    h2Pattern:'Each H2 = one item in the list. Number them: "## 1. Brand/Product Name — One-Line Verdict". Under each item write 150–200 words covering: what it is, why it made the list, key specs or features, RM price range, and where to buy (Shopee/Lazada/official site/physical store). For physical business entries, always include: Address, Operating Hours, Contact or Website. End each item with a one-sentence verdict.',
+    introStyle:`Open with the problem statement and promise: "If you are looking for [X] in Malaysia, here are the [N] best options — researched and ranked." State your selection criteria in 2–3 sentences.`,
+    structure:'Intro (selection criteria) → Quick Summary Table (markdown: Rank | Name | Best For | Price) → N numbered H2 items (each with structured info block) → How We Chose These → Final Verdict / Our Top Pick → Conclusion',
+    ctaStyle:'End with one definitive top pick for the typical reader. For local business lists, add a note to verify operating hours before visiting.',
+    bonusTip:'CRITICAL: For business/service listicles, every entry MUST have: Address (full Malaysian address), Operating Hours (days + times), Contact (phone/WhatsApp/website). For product brand listicles, every entry MUST have: Price Range (RM), Where to Buy in Malaysia (Shopee/Lazada/official website). This is what separates useful articles from generic content.',
+    imageNote:'For product listicles: search for product name + brand. For business/shop listicles: use Google Maps static image of the location. For lifestyle/EDC: search for lifestyle photo of the product in use.',
   },
+
   howto:{
     name:'How-To Guide',
-    h2Pattern:'H2 sections = phases or stages of the process. E.g. "## Step 1: Gather Your Tools", "## Step 2: Clean the Case"',
-    introStyle:`Open with the end result (what the reader will achieve), then state time required and difficulty level.`,
-    structure:'Intro → What You Need (tools/materials list) → Step-by-step H2 sections → Common Mistakes to Avoid → Pro Tips → Conclusion',
-    ctaStyle:'Close with encouragement and a maintenance schedule or next-step suggestion.',
-    bonusTip:'Include a numbered list for the steps. Use [IMAGE:] placeholders after each major step.',
+    h2Pattern:'H2 sections = numbered steps or phases. "## Step 1: [Action]". Each step: what to do, why it matters, common mistake to avoid. Include time estimate per step.',
+    introStyle:`Open with the end result the reader will achieve, then state: time required, difficulty (Easy/Moderate/Advanced), and what tools/materials they need. Use Malaysian context — humidity, local availability.`,
+    structure:'Intro (outcome + difficulty + time) → What You Need (bulleted tools list with RM costs and where to buy locally) → Step-by-step H2 sections → Common Mistakes Section → Maintenance Schedule or Next Steps → Conclusion',
+    ctaStyle:'Close with a maintenance schedule or cadence (e.g. "Do this every 3 months in Malaysia due to humidity"). Encourage the reader.',
+    bonusTip:'Use numbered lists within steps. [IMAGE:] should show each major step in action. Include a "Tools Needed" table with RM price ranges and Shopee/Lazada availability.',
+    imageNote:'Search for the action being performed (e.g. "cleaning mechanical watch" or "conditioning leather wallet"). Lifestyle/hands-on photos work better than product shots here.',
   },
+
   review:{
     name:'Review',
-    h2Pattern:'H2 sections = review categories. E.g. "## Build Quality", "## Everyday Carry Experience", "## Value for Money in Malaysia"',
-    introStyle:`Open with your verdict upfront — state who this product is for in the first paragraph.`,
-    structure:'Intro + Verdict → Quick Specs box (markdown table) → H2 review sections → Pros & Cons list → Who Should Buy This → Final Score/Verdict',
-    ctaStyle:`State exactly who should and should not buy it. Give RM price range and best place to buy in Malaysia.`,
-    bonusTip:`Include a "vs nearest competitor" section. Use first-person ownership language throughout.`,
+    h2Pattern:'H2 sections = review dimensions. Must include: Build Quality, Everyday Performance (Malaysian context), Value for Money, and Who Should Buy This. Optional: Design & Aesthetics, Durability After X Months, vs Nearest Competitor.',
+    introStyle:`Lead with your verdict. First sentence = who this product is for and one-line conclusion. E.g. "The [Product] is the best [category] for Malaysian men who want [benefit] without paying [premium price]."`,
+    structure:'Intro (verdict first) → Quick Specs Table (markdown: Feature | Detail) → H2 review sections → Pros & Cons (bullet list) → Price in Malaysia + Where to Buy → Who Should Buy / Who Should Skip → Final Score',
+    ctaStyle:'Give a specific buy recommendation: where to buy in Malaysia (Shopee link context, official store, or specific physical retailer), current RM price range, and whether to wait for a sale.',
+    bonusTip:'Include a "vs nearest competitor" H2. Use first-person: "I have been using this for X months" not "users report". Add a Pros/Cons bullet list — readers skip to this.',
+    imageNote:'Search for the product name + brand for the main product shot. Search "lifestyle" + product type for in-use shots.',
   },
+
   xvsy:{
     name:'X vs Y Comparison',
-    h2Pattern:'H2 sections = comparison categories. E.g. "## Build Quality", "## Price in Malaysia", "## Which Is Better for Daily Carry?"',
-    introStyle:`Open by naming both products and the core tension or trade-off. State who each one is for.`,
-    structure:'Intro → Quick Overview Table (markdown: feature, Product A, Product B) → H2 comparison sections → Head-to-Head Verdict → Who Should Choose Which → Conclusion',
-    ctaStyle:'Give a definitive recommendation per use-case. Avoid vague conclusions.',
-    bonusTip:'The comparison table near the top is the highest-traffic element — make it comprehensive.',
+    h2Pattern:'H2 sections = comparison dimensions. Must include: Price & Value in Malaysia, Build Quality, Performance, Who It Is For, Verdict. Open with a comparison table.',
+    introStyle:`Name both products immediately. State the core question: "The [A] and [B] are both [category] — but they are built for very different men." Tell readers which one wins for each use case in the first paragraph.`,
+    structure:'Intro (core difference in one paragraph) → Head-to-Head Table (markdown: Feature | Product A | Product B) → H2 comparison sections → Side-by-Side Verdict → Who Should Choose A vs B → Final Recommendation',
+    ctaStyle:'Give a definitive recommendation: "Choose [A] if [specific condition]. Choose [B] if [specific condition]. If you cannot decide, [A/B] is the safer bet for most Malaysian men because [reason]."',
+    bonusTip:'The markdown comparison table near the top is the most-read element — make it comprehensive with 8–10 rows. Include RM prices for Malaysia specifically.',
+    imageNote:'Search for each product individually for side-by-side context. Try "[Product A] vs [Product B]" as a search query.',
   },
+
   xvsyvsz:{
     name:'X vs Y vs Z Comparison',
-    h2Pattern:'H2 sections = comparison categories across all 3. E.g. "## Price & Value (All Three)", "## Build Quality Compared"',
-    introStyle:`Open with the dilemma — three strong options, one decision. Tell readers the winner upfront for each use case.`,
-    structure:'Intro → Quick 3-column Comparison Table (markdown) → H2 category comparisons → Ranked Verdict per use-case → Final Pick by Budget/Need → Conclusion',
-    ctaStyle:'Give 3 clear winner statements: "Best for X: [Product A]", "Best for Y: [Product B]", "Best value: [Product C]".',
-    bonusTip:'The 3-column markdown table is crucial — readers scan directly to it.',
+    h2Pattern:'Same as X vs Y but with 3-column tables and 3-way verdict sections. Each H2 compares all three simultaneously.',
+    introStyle:`Frame it as a decision tree: "Three [products] at three different price points — RM[X], RM[Y], and RM[Z]. Here is exactly which one to buy depending on your situation."`,
+    structure:'Intro (3-way context) → 3-Column Comparison Table (markdown) → H2 comparison sections (all three) → Ranked verdict by use-case → Best for Budget / Best Overall / Best Premium → Conclusion',
+    ctaStyle:'End with three verdict statements: "Best for [use case A]: [Product 1]", "Best value: [Product 2]", "Best if budget is no issue: [Product 3]".',
+    bonusTip:'3-column markdown tables are the main SEO value here — readers often land on these articles specifically to see the table. Make it scannable and comprehensive.',
+    imageNote:'Search for each product name individually.',
   },
+
   buyers_guide:{
     name:"Buyer's Guide",
-    h2Pattern:'H2 sections = buying criteria + category segments. E.g. "## What to Look for in a Leather Wallet", "## Budget Picks Under RM100"',
-    introStyle:`Open by validating the reader's confusion — there are too many options. Position this guide as the shortcut.`,
-    structure:'Intro → What to Look For (criteria H2) → Our Top Picks by Budget (H2 per tier) → What to Avoid → Where to Buy in Malaysia → Conclusion',
-    ctaStyle:'Give a final "our recommendation for most people" pick.',
-    bonusTip:'Include RM budget tiers relevant to Malaysia: under RM100, RM100–300, RM300–600, RM600+.',
+    h2Pattern:'H2 sections = buying criteria + budget tiers. "## What to Look For", "## Under RM100", "## RM100–300", "## RM300–600", "## RM600+". End with a top pick per tier.',
+    introStyle:`Open by validating the confusion. "There are hundreds of [products] on Shopee and Lazada — most of them are mediocre. Here is what to look for and what to actually buy at each budget level."`,
+    structure:'Intro → What to Look For (3–5 criteria as H2 or bullet list) → Budget Tier H2 sections (each with 2–3 picks, RM price, where to buy) → What to Avoid → Our Top Pick for Most Malaysian Men → Conclusion',
+    ctaStyle:'Give one clear winner "for most Malaysian men". Acknowledge trade-offs honestly.',
+    bonusTip:'Malaysian RM budget tiers matter: under RM100 (entry), RM100–300 (mid), RM300–600 (premium), RM600+ (investment). Shopee/Lazada availability is essential at every tier.',
+    imageNote:'Search for product category lifestyle photos. E.g. "leather wallet minimal" or "men everyday carry setup".',
   },
+
   local_guide:{
     name:'Local Guide',
-    h2Pattern:'H2 sections = areas, categories or experiences within the region. E.g. "## Best Spots in Bangsar", "## Shopping in Georgetown, Penang"',
-    introStyle:`Open with a local insider angle. Name the city/state upfront and validate why it is unique.`,
-    structure:'Intro (local context) → Area-by-area or category H2 sections → Practical Info (hours, parking, prices in RM) → Pro Tips for Locals → Conclusion',
-    ctaStyle:`End with a local recommendation only a resident would know.`,
-    bonusTip:'Include neighbourhood names, mall names, or local landmarks. This is what makes local guides rank.',
+    h2Pattern:'H2 sections = specific places or areas within the region. Each place entry MUST include: full address, operating hours (days + times), contact (phone/WhatsApp/website/Google Maps link). Write 100–150 words per location with practical context.',
+    introStyle:`Open as a local. "I have been to most of these [places] in [city/state] and these are the ones worth your time." Acknowledge you are a local or have spent real time in this area.`,
+    structure:'Intro (local credentials + why this list) → Quick Summary Table (Name | Area | Best For | Hours) → N numbered H2 location sections (each with structured info block + Google Maps context) → How to Get There (Grab/MRT/parking notes) → Pro Tips Section → Conclusion',
+    ctaStyle:'End with a local tip — something only someone who has been there would know. Parking, best time to visit, what to avoid.',
+    bonusTip:'EVERY location entry needs: Address (full Malaysian address), Operating Hours, Contact/Website/Google Maps link. Without this, the article is useless to readers. Also note nearest MRT/LRT station or parking options.',
+    imageNote:'USE GOOGLE MAPS STATIC IMAGE for location entries — this shows the actual place, which is far more trustworthy than a generic Pexels photo. Set image alt to the business/location name + address.',
   },
+
   cost_breakdown:{
     name:'Cost Breakdown',
-    h2Pattern:'H2 sections = cost components + value analysis. E.g. "## The Upfront Cost", "## Hidden Long-Term Costs", "## Cost Per Use Over 5 Years"',
-    introStyle:`Open by challenging the conventional "it is expensive" assumption. Reframe: cost per use, not sticker price.`,
-    structure:'Intro → Upfront Cost (RM) → Ongoing Costs → Cost Per Use Calculation → Comparison to Cheaper Alternative → Is It Worth It in Malaysia → Verdict',
-    ctaStyle:'Give a clear RM number answer and a verdict on value.',
-    bonusTip:'Malaysian readers respond to RM comparisons vs Shopee/Lazada alternatives. Include this.',
+    h2Pattern:'H2 sections = cost layers. "## The Sticker Price", "## What You Actually Pay in Malaysia", "## The Hidden Costs", "## Cost Per Day / Per Use", "## vs The Cheap Alternative".',
+    introStyle:`Challenge the assumption. "Everyone says the [product] is expensive. They are looking at the wrong number." Reframe immediately to cost-per-use or total cost of ownership.`,
+    structure:'Intro (reframe the cost question) → Sticker Price in Malaysia (RM, where to buy) → What Is Included (breakdown table) → Hidden / Ongoing Costs → Cost Per Use Calculation → vs Cheaper Alternative (what you actually lose) → Is It Worth It Verdict → Conclusion',
+    ctaStyle:'Give a specific RM verdict: "If you use this [daily/weekly], the cost per use works out to RM[X] — which is [cheaper than/comparable to] [common reference]."',
+    bonusTip:'Malaysian readers respond to Shopee/Lazada price comparisons. Include the cheap Shopee alternative and explain specifically what you lose. Cost-per-use math is the most shareable element.',
+    imageNote:'Search for product category photo. A side-by-side of cheap vs quality version works well.',
   },
+
   beginners_guide:{
     name:"Beginner's Guide",
-    h2Pattern:'H2 sections = foundational concepts. E.g. "## What Is Everyday Carry?", "## Your First EDC Kit"',
-    introStyle:`Open with empathy — acknowledge this world can feel overwhelming. Position yourself as the friendly expert.`,
-    structure:'Intro → What It Is & Why It Matters → Core Concepts H2 sections → Getting Started (step-by-step) → Common Beginner Mistakes → Recommended Starting Point → Conclusion',
-    ctaStyle:'Give one clear "start here" action. Not a list of options — one specific thing.',
-    bonusTip:'Beginner guides have the highest evergreen traffic potential. Keep language simple.',
+    h2Pattern:'H2 sections = foundational building blocks. Start with "What Is [Topic]?" and build up. Each H2 adds one layer of knowledge. Do not assume any prior knowledge.',
+    introStyle:`Lead with empathy. "When I first got into [topic], I had no idea where to start. There is a lot of noise online — most of it aimed at enthusiasts, not beginners." Position yourself as the guide who already made the mistakes.`,
+    structure:'Intro (your beginner story) → What It Is & Why It Matters → The Core Concepts (H2 for each) → Getting Started: Your First [Product/Step] with RM budget → Common Beginner Mistakes → Recommended Starting Point → Where to Learn More (outbound links to resources) → Conclusion',
+    ctaStyle:'Give one single, specific, actionable starting point. "Buy this one thing first. Do not buy anything else until you have used it for 30 days." Specificity builds trust.',
+    bonusTip:'Beginner guides have the highest long-term traffic. Write as if talking to a smart friend who knows nothing about this topic. Every piece of jargon needs a one-line explanation.',
+    imageNote:'Search for beginner-friendly, approachable lifestyle images. Flat lays of minimal setups work well.',
   },
+
   checklist:{
     name:'Checklist',
-    h2Pattern:'H2 sections = categories of criteria. E.g. "## What to Check Before Buying", "## Red Flags to Avoid"',
-    introStyle:`Open with the cost of getting it wrong. Then promise the checklist as the solution.`,
-    structure:'Intro → Printable/Scannable Checklist (numbered list) → Why Each Point Matters (H2 sections) → Quick Reference Summary → Conclusion',
-    ctaStyle:`End with a confidence statement: "With this checklist, you will not overspend on the wrong product."`,
-    bonusTip:'The checklist numbered list near the top is the primary value — make it comprehensive.',
+    h2Pattern:'H2 sections = categories of the checklist. E.g. "## Before You Buy", "## Build Quality Checks", "## Red Flags to Walk Away From". Each H2 has 4–8 checklist items as a numbered or bulleted list.',
+    introStyle:`Open with what goes wrong when people skip the checklist. "Most men who end up with a bad [product] made the same three mistakes." Then promise the checklist prevents all of them.`,
+    structure:'Intro (cost of getting it wrong) → The Full Checklist (numbered, scannable, near the top) → H2 sections explaining WHY each check matters → Quick Reference Summary (repeat the checklist in condensed form) → Where to Buy Once You Find the Right One → Conclusion',
+    ctaStyle:`End with a confidence statement: "Run through this list and you will not waste money on the wrong [product]."`,
+    bonusTip:'The checklist itself (near the top, numbered, scannable) is the primary SEO value. Readers print or bookmark these. Make each item actionable — not "check the quality" but "press your thumbnail into the leather — it should return slowly, not immediately".',
+    imageNote:'Search for inspection or quality check context photos. Product close-up detail shots work well.',
   },
+
   auto:{
     name:'Auto-Detected',
-    h2Pattern:'Detect the best format from the keyword. Use listicle for "best X", how-to for "how to" keywords, X vs Y for "vs" keywords, review for single product names.',
-    introStyle:'Match the intro style to the detected format.',
-    structure:'Auto-detect and apply the most appropriate structure for the keyword.',
+    h2Pattern:'Auto-detect from keyword: "best X" or "top X" = listicle structure. "how to" = how-to guide. "[A] vs [B]" = comparison. "review" or single product name = review. "guide to" or "what is" = beginners guide. Location + "near me" or "in [city]" = local guide.',
+    introStyle:'Match intro style to the detected format.',
+    structure:'Apply the detected format structure in full, including all structured data blocks (address/hours for local, price/where-to-buy for products).',
     ctaStyle:'Match CTA to detected format.',
     bonusTip:'',
+    imageNote:'Match image sourcing to detected format.',
   },
+
 };
 
 // ─── REGIONS ─────────────────────────────────────────────────

@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TEM Article Engine — theeveryday.men</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Mono:wght@300;400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:       #1c1814;
+  --paper:     #f6f1e9;
+  --cream:     #ede5d5;
+  --gold:      #b07d2e;
+  --gold-lt:   #c9963f;
+  --gold-dim:  rgba(176,125,46,0.12);
+  --brass:     #7a5a1e;
+  --charcoal:  #252118;
+  --mid:       #6e6254;
+  --faint:     #c4b89e;
+  --border:    #d8cfbc;
+  --card:      #f0e8d6;
+  --white:     #fdfaf3;
+  --success:   #2e5e1e;
+  --warn:      #7a4800;
+  --danger:    #6b1c1c;
+  --s-green:   rgba(46,94,30,0.10);
+  --s-amber:   rgba(122,72,0,0.10);
+  --s-red:     rgba(107,28,28,0.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh;font-size:14px}
+
+/* HEADER */
+.hd{background:var(--charcoal);height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-bottom:1.5px solid var(--gold);position:sticky;top:0;z-index:100}
+.hd-logo{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--gold);letter-spacing:.03em}
+.hd-logo small{display:block;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--faint);font-weight:300;margin-top:1px}
+.hd-status{display:flex;align-items:center;gap:7px;font-family:'DM Mono',monospace;font-size:10px;color:var(--faint)}
+.hd-dot{width:6px;height:6px;border-radius:50%;background:var(--faint)}
+.hd-status.live .hd-dot{background:#5cb85c;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* LAYOUT */
+.layout{display:flex;height:calc(100vh - 54px)}
+
+/* SIDEBAR */
+.sb{width:210px;flex-shrink:0;background:var(--charcoal);border-right:1px solid #302a22;overflow-y:auto;padding:18px 0 24px}
+.sb-label{font-family:'DM Mono',monospace;font-size:8.5px;letter-spacing:.22em;text-transform:uppercase;color:#4e4840;padding:14px 22px 6px}
+.sb-item{display:flex;align-items:center;gap:9px;padding:10px 22px;cursor:pointer;color:#8a7f72;font-size:12.5px;border-left:2px solid transparent;transition:all .14s}
+.sb-item:hover{color:var(--paper);background:rgba(255,255,255,.04)}
+.sb-item.active{color:var(--gold);border-left-color:var(--gold);background:var(--gold-dim)}
+.sb-icon{font-size:14px;width:17px;text-align:center}
+.sb-badge{margin-left:auto;background:var(--gold);color:var(--charcoal);font-size:9px;font-family:'DM Mono',monospace;padding:1px 5px;border-radius:2px;font-weight:600}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto}
+
+/* PANELS */
+.panel{display:none;padding:28px 32px 48px}
+.panel.active{display:block}
+.ph{margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.ph h1{font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:700;color:var(--ink)}
+.ph p{font-size:12.5px;color:var(--mid);margin-top:3px}
+
+/* CARDS */
+.card{background:var(--card);border:1px solid var(--border);border-radius:5px;padding:20px 22px;margin-bottom:16px}
+.card-title{font-family:'Cormorant Garamond',serif;font-size:15px;font-weight:600;color:var(--ink);margin-bottom:13px;display:flex;align-items:center;gap:8px}
+.step-chip{width:21px;height:21px;border-radius:50%;background:var(--gold);color:var(--charcoal);font-size:10px;font-family:'DM Mono',monospace;font-weight:500;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* FORM */
+label{display:block;font-size:11px;font-weight:500;color:var(--mid);margin-bottom:4px;letter-spacing:.03em}
+input,select,textarea{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:4px;background:var(--white);color:var(--ink);font-family:'DM Sans',sans-serif;font-size:13px;outline:none;transition:border .14s}
+input:focus,select:focus,textarea:focus{border-color:var(--gold)}
+textarea{resize:vertical;line-height:1.65}
+.fg{margin-bottom:11px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin-bottom:11px}
+
+/* BUTTONS */
+.btn{padding:8px 17px;border:none;border-radius:4px;font-family:'DM Sans',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .14s;display:inline-flex;align-items:center;gap:6px}
+.btn-p{background:var(--gold);color:var(--charcoal);font-weight:600}
+.btn-p:hover{background:var(--gold-lt)}
+.btn-p:disabled{opacity:.45;cursor:not-allowed}
+.btn-s{background:var(--cream);border:1px solid var(--border);color:var(--ink)}
+.btn-s:hover{background:var(--faint)}
+.btn-g{background:transparent;border:1px solid var(--border);color:var(--mid)}
+.btn-g:hover{border-color:var(--gold);color:var(--gold)}
+.btn-sm{padding:5px 11px;font-size:11.5px}
+.btn-full{width:100%;justify-content:center}
+
+/* KEYWORD GRID */
+.kw-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.kw-chip{padding:8px 10px;background:var(--white);border:1px solid var(--border);border-radius:4px;font-size:11.5px;cursor:pointer;font-family:'DM Mono',monospace;color:var(--ink);text-align:center;transition:all .14s;line-height:1.35}
+.kw-chip:hover{border-color:var(--gold);color:var(--gold)}
+.kw-chip.sel{background:var(--gold);color:var(--charcoal);border-color:var(--gold);font-weight:500}
+
+/* VERDICT */
+.verdict{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:4px;font-weight:600;font-size:12.5px;margin-top:8px}
+.verdict.green{background:var(--s-green);color:var(--success);border:1px solid rgba(46,94,30,.25)}
+.verdict.amber{background:var(--s-amber);color:var(--warn);border:1px solid rgba(122,72,0,.25)}
+.verdict.red{background:var(--s-red);color:var(--danger);border:1px solid rgba(107,28,28,.25)}
+.verdict em{margin-left:auto;font-size:10.5px;font-weight:400;font-family:'DM Mono',monospace;font-style:normal}
+
+/* TITLES */
+.title-opt{padding:11px 14px;background:var(--white);border:1px solid var(--border);border-radius:4px;margin-bottom:7px;cursor:pointer;transition:all .14s}
+.title-opt:hover{border-color:var(--gold)}
+.title-opt.sel{border-color:var(--gold);background:var(--gold-dim)}
+.t-text{font-size:13px;font-weight:500;margin-bottom:4px}
+.t-meta{font-family:'DM Mono',monospace;font-size:9.5px;color:var(--mid);display:flex;gap:10px;flex-wrap:wrap}
+.t-good{color:var(--success)}.t-warn{color:var(--warn)}
+
+/* SCORECARD */
+.scorecard{background:var(--charcoal);border-radius:5px;padding:16px 20px;margin-bottom:14px}
+.sc-row{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.sc-num{font-family:'Cormorant Garamond',serif;font-size:44px;font-weight:700;color:var(--gold);line-height:1}
+.sc-sub{font-family:'DM Mono',monospace;font-size:9px;color:var(--faint);text-transform:uppercase;letter-spacing:.12em;margin-top:4px}
+.sc-stats{text-align:right;font-family:'DM Mono',monospace;font-size:10px;color:var(--faint);line-height:1.9}
+.sc-checks{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.sc-check{display:flex;align-items:center;gap:5px;font-family:'DM Mono',monospace;font-size:10px;color:#8a7f72}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.dot.pass{background:#5cb85c}.dot.fail{background:#c0392b}.dot.warn{background:var(--gold)}
+
+/* ARTICLE OUTPUT */
+.art-out{background:var(--white);border:1px solid var(--border);border-radius:4px;padding:20px 22px;font-size:13px;line-height:1.75;white-space:pre-wrap;max-height:480px;overflow-y:auto}
+
+/* PILLAR CARDS */
+.pillar-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pc{background:var(--white);border:1px solid var(--border);border-radius:5px;padding:14px 16px;cursor:pointer;transition:all .14s}
+.pc:hover{border-color:var(--gold)}
+.pc.sel{border-color:var(--gold);background:var(--gold-dim)}
+.pc-name{font-family:'Cormorant Garamond',serif;font-size:14px;font-weight:600;margin-bottom:4px}
+.pc-desc{font-size:11px;color:var(--mid);line-height:1.4}
+.pc-pat{display:inline-block;margin-top:7px;font-family:'DM Mono',monospace;font-size:9px;background:var(--cream);border:1px solid var(--border);padding:2px 7px;border-radius:2px;color:var(--mid);letter-spacing:.05em;text-transform:uppercase}
+
+/* IDEA + QUEUE ITEMS */
+.idea-item{display:flex;align-items:flex-start;gap:9px;padding:9px 13px;background:var(--white);border:1px solid var(--border);border-radius:4px;margin-bottom:5px}
+.i-txt{flex:1;font-size:12.5px;line-height:1.45}
+.i-fmt{font-family:'DM Mono',monospace;font-size:9px;background:var(--cream);border:1px solid var(--border);padding:2px 6px;border-radius:2px;color:var(--mid);white-space:nowrap}
+.i-kd{font-family:'DM Mono',monospace;font-size:9px;padding:2px 6px;border-radius:2px;font-weight:600;white-space:nowrap}
+.i-kd.easy{background:var(--s-green);color:var(--success)}.i-kd.medium{background:var(--gold-dim);color:var(--gold)}.i-kd.hard{background:var(--s-red);color:var(--danger)}
+.idea-cb{width:14px;height:14px;border-radius:2px;border:1px solid var(--border);cursor:pointer;flex-shrink:0;margin-top:2px;appearance:none;background:var(--white)}
+.idea-cb:checked{background:var(--gold);border-color:var(--gold)}
+
+.qi{display:flex;align-items:center;gap:9px;padding:9px 13px;background:var(--white);border:1px solid var(--border);border-radius:4px;margin-bottom:5px}
+.qi-kw{flex:1;font-size:12.5px;font-weight:500}
+.qi-kd{font-family:'DM Mono',monospace;font-size:10px;color:var(--mid)}
+.qi-st{font-family:'DM Mono',monospace;font-size:9px;padding:2px 7px;border-radius:2px;text-transform:uppercase;letter-spacing:.05em}
+.qi-st.pending{background:var(--cream);color:var(--mid);border:1px solid var(--border)}
+.qi-st.running{background:var(--gold-dim);color:var(--gold);border:1px solid rgba(176,125,46,.35);animation:pulse 1.4s infinite}
+.qi-st.done{background:var(--s-green);color:var(--success);border:1px solid rgba(46,94,30,.25)}
+.qi-st.error{background:var(--s-red);color:var(--danger);border:1px solid rgba(107,28,28,.25)}
+
+/* PROGRESS */
+.prog-wrap{background:var(--cream);border-radius:3px;height:5px;margin:7px 0}
+.prog-fill{height:100%;background:var(--gold);border-radius:3px;transition:width .4s}
+
+/* AUTHORITY */
+.auth-item{display:flex;gap:12px;padding:11px 14px;background:var(--white);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;align-items:flex-start}
+.auth-num{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:700;color:var(--gold);flex-shrink:0;min-width:26px}
+.auth-body{flex:1}
+.auth-title{font-size:13px;font-weight:500;margin-bottom:3px}
+.auth-reason{font-size:11px;color:var(--mid);line-height:1.4}
+.auth-tags{margin-top:6px;display:flex;gap:5px;flex-wrap:wrap}
+
+/* MISC */
+.alert{padding:9px 13px;border-radius:4px;font-size:12px;margin-bottom:11px;display:flex;gap:7px;align-items:flex-start}
+.alert.info{background:var(--gold-dim);border:1px solid rgba(176,125,46,.3);color:var(--warn)}
+.alert.ok{background:var(--s-green);border:1px solid rgba(46,94,30,.25);color:var(--success)}
+.alert.err{background:var(--s-red);border:1px solid rgba(107,28,28,.25);color:var(--danger)}
+.tag{display:inline-block;font-family:'DM Mono',monospace;font-size:9px;padding:2px 6px;border-radius:2px;border:1px solid var(--border);color:var(--mid);background:var(--cream);text-transform:uppercase;letter-spacing:.05em}
+.tag.gold{background:var(--gold-dim);color:var(--gold);border-color:rgba(176,125,46,.4)}
+.loader{display:inline-block;width:12px;height:12px;border:1.5px solid rgba(176,125,46,.3);border-top-color:var(--gold);border-radius:50%;animation:spin .65s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.divider{border:none;border-top:1px solid var(--border);margin:14px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.set-sec{margin-bottom:24px}
+.set-sec h3{font-family:'Cormorant Garamond',serif;font-size:17px;font-weight:600;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.key-row{display:flex;gap:7px;align-items:flex-end}
+.key-row .fg{flex:1;margin-bottom:0}
+
+#toast{position:fixed;bottom:22px;right:22px;background:var(--charcoal);color:var(--paper);padding:10px 17px;border-radius:5px;font-size:12.5px;border-left:3px solid var(--gold);display:none;z-index:999;max-width:310px;box-shadow:0 4px 22px rgba(0,0,0,.35);animation:slideUp .18s ease}
+@keyframes slideUp{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--cream)}
+::-webkit-scrollbar-thumb{background:var(--faint);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--mid)}
+</style>
+</head>
+<body>
+
+<header class="hd">
+  <div class="hd-logo">The Everyday Men <small>Article Engine v1.0</small></div>
+  <div id="hdStatus" class="hd-status"><span class="hd-dot"></span>Configure API key in Settings</div>
+</header>
+
+<div class="layout">
+  <nav class="sb">
+    <div class="sb-label">Content</div>
+    <div class="sb-item active" data-panel="write" onclick="nav(this)"><span class="sb-icon">✍️</span>Write Article</div>
+    <div class="sb-item" data-panel="strategy" onclick="nav(this)"><span class="sb-icon">🗺️</span>Content Strategy</div>
+    <div class="sb-item" data-panel="batch" onclick="nav(this)"><span class="sb-icon">⚡</span>Batch Queue<span class="sb-badge" id="bBadge" style="display:none">0</span></div>
+    <div class="sb-item" data-panel="authority" onclick="nav(this)"><span class="sb-icon">🏛️</span>Authority Planner</div>
+    <div class="sb-label">Records</div>
+    <div class="sb-item" data-panel="history" onclick="nav(this)"><span class="sb-icon">🗂️</span>History<span class="sb-badge" id="hBadge" style="display:none">0</span></div>
+    <div class="sb-label">Config</div>
+    <div class="sb-item" data-panel="settings" onclick="nav(this)"><span class="sb-icon">⚙️</span>Settings</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ═══ WRITE ═══ -->
+    <div id="panel-write" class="panel active">
+      <div class="ph"><h1>Write Article</h1><p>5-step flow: pillar → keyword ideas → verify → titles → generate → publish</p></div>
+
+      <div class="card" id="s1">
+        <div class="card-title"><span class="step-chip">1</span>Content Pillar & Region</div>
+        <div class="fr">
+          <div class="fg"><label>Content Pillar</label>
+            <select id="wPillar">
+              <option value="edc">Investment-Grade Gift & EDC</option>
+              <option value="occasions">Malaysian Gentleman's Occasion Guide</option>
+              <option value="aesthetic">Modern Organic Home & Office</option>
+              <option value="maintenance">Technical Hobbyist & Maintenance</option>
+            </select>
+          </div>
+          <div class="fg"><label>Target Region</label><select id="wRegion"></select></div>
+        </div>
+        <button class="btn btn-p" onclick="genKw()"><span id="lKw"></span>Generate Keyword Ideas</button>
+      </div>
+
+      <div class="card" id="s2" style="display:none">
+        <div class="card-title"><span class="step-chip">2</span>Choose & Verify Keyword</div>
+        <div id="kwGrid"></div>
+        <div id="kwVerify" style="display:none">
+          <div class="alert info" id="kwAlert"></div>
+          <p style="font-size:11.5px;color:var(--mid);margin-bottom:9px">Verify in <strong>Mangools / Ahrefs</strong> then enter the metrics below:</p>
+          <div class="fr3">
+            <div class="fg"><label>Monthly Volume</label><input type="number" id="kwVol" placeholder="e.g. 320"></div>
+            <div class="fg"><label>KD Score</label><input type="number" id="kwKD" placeholder="e.g. 24"></div>
+            <div class="fg"><label>Your Site DA</label><input type="number" id="kwDA" placeholder="e.g. 8"></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-s btn-sm" onclick="checkVerdict()">Check Verdict</button>
+            <button class="btn btn-p" id="btnTitles" onclick="genTitles()" style="display:none"><span id="lTitles"></span>Generate Titles →</button>
+          </div>
+          <div id="verdictOut"></div>
+        </div>
+      </div>
+
+      <div class="card" id="s3" style="display:none">
+        <div class="card-title"><span class="step-chip">3</span>Pick a Title</div>
+        <div id="titlesOut"></div>
+        <div id="s3cta" style="display:none;margin-top:10px">
+          <button class="btn btn-p" onclick="showS4()">Article Settings →</button>
+        </div>
+      </div>
+
+      <div class="card" id="s4" style="display:none">
+        <div class="card-title"><span class="step-chip">4</span>Article Settings</div>
+        <div class="fr">
+          <div class="fg"><label>Target Reader</label>
+            <select id="wReader">
+              <option value="buyer">Gift Buyer — researching a purchase</option>
+              <option value="owner">Product Owner — upkeep &amp; care</option>
+              <option value="enthusiast">Enthusiast — lifestyle &amp; identity</option>
+              <option value="planner">Event Planner — occasion in Malaysia</option>
+            </select>
+          </div>
+          <div class="fg"><label>Article Format</label>
+            <select id="wFormat">
+              <option value="listicle">Listicle — "X Best / Top N / Essential..."</option>
+              <option value="howto">How-To Guide — step-by-step process</option>
+              <option value="review">Review — single product deep-dive</option>
+              <option value="xvsy">X vs Y — head-to-head comparison (2 options)</option>
+              <option value="xvsyvsz">X vs Y vs Z — 3-way comparison</option>
+              <option value="buyers_guide">Buyer's Guide — category overview + recommendations</option>
+              <option value="local_guide">Local Guide — city/state specific resource</option>
+              <option value="cost_breakdown">Cost Breakdown — true cost / value analysis</option>
+              <option value="beginners_guide">Beginner's Guide — complete intro to a topic</option>
+              <option value="checklist">Checklist / What to Look For — criteria-based</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg"><label>Article Length</label>
+          <select id="wLen">
+            <option value="long">Long — 1800–2200 words (recommended)</option>
+            <option value="medium">Medium — 1000–1400 words</option>
+          </select>
+        </div>
+        <button class="btn btn-p btn-full" id="btnGenArt" onclick="genArticle()"><span id="lArt"></span>✍️ Generate Article</button>
+      </div>
+
+      <div id="s5" style="display:none">
+        <div id="scorecardOut"></div>
+        <div class="card">
+          <div class="card-title">Article Output</div>
+          <div class="art-out" id="artOut"></div>
+          <div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap">
+            <button class="btn btn-p" id="btnAcc" onclick="accuracyPass()"><span id="lAcc"></span>🔍 Accuracy Pass</button>
+            <button class="btn btn-s" id="btnPub" onclick="publishWP()"><span id="lPub"></span>🚀 Publish Draft</button>
+            <button class="btn btn-g btn-sm" onclick="copyArt()">📋 Copy</button>
+            <button class="btn btn-g btn-sm" onclick="resetWrite()">↩ Start Over</button>
+          </div>
+          <div id="pubResult"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ STRATEGY ═══ -->
+    <div id="panel-strategy" class="panel">
+      <div class="ph"><h1>Content Strategy</h1><p>Pick a pillar & region → 20 article ideas → add selected to batch queue</p></div>
+      <div class="card">
+        <div class="card-title">Select Pillar</div>
+        <div class="pillar-grid">
+          <div class="pc" onclick="selPillar(this,'edc')">
+            <div class="pc-name">Investment-Grade Gift & EDC</div>
+            <div class="pc-desc">Pocket tools, leather goods, mechanical watches, brass accessories — high-margin items built to last and hold value</div>
+            <div class="pc-pat">is [product] worth it? resale & durability</div>
+          </div>
+          <div class="pc" onclick="selPillar(this,'occasions')">
+            <div class="pc-name">Malaysian Occasion Guide</div>
+            <div class="pc-desc">Hyper-local gift guides for every Malaysian occasion (Raya, CNY, Deepavali, weddings), every budget tier, every relationship</div>
+            <div class="pc-pat">best [occasion] ideas in [city], under RM[X]</div>
+          </div>
+          <div class="pc" onclick="selPillar(this,'aesthetic')">
+            <div class="pc-name">Modern Organic Home & Office</div>
+            <div class="pc-desc">Wood & brass desk setups, Dark Academia shelf styling, Shopee/Lazada finds, budget home office guides for Malaysian apartments</div>
+            <div class="pc-pat">[aesthetic] look with [budget] malaysia</div>
+          </div>
+          <div class="pc" onclick="selPillar(this,'maintenance')">
+            <div class="pc-name">Technical Hobbyist & Maintenance</div>
+            <div class="pc-desc">Step-by-step care guides: mechanical watches, leather wallets, pocket knives, brass items — precision meets everyday life</div>
+            <div class="pc-pat">everyday man's guide to maintaining [object]</div>
+          </div>
+        </div>
+        <div class="fr">
+          <div class="fg"><label>State / Region</label><select id="stratRegion"></select></div>
+          <div class="fg"><label>Format Mix</label>
+            <select id="stratFmt">
+              <option value="mixed">Mixed (listicles, reviews, how-to, X vs Y)</option>
+              <option value="guides">Mostly How-to Guides</option>
+              <option value="listicles">Mostly Listicles & Lists</option>
+              <option value="reviews">Mostly Reviews & Comparisons</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-p" id="btnIdeas" onclick="genIdeas()"><span id="lIdeas"></span>Generate 20 Ideas</button>
+      </div>
+      <div id="ideasOut" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px">
+          <div style="font-size:13px;font-weight:500">Article Ideas</div>
+          <div style="display:flex;gap:7px">
+            <button class="btn btn-g btn-sm" onclick="selAllIdeas()">Select All</button>
+            <button class="btn btn-p btn-sm" onclick="addIdeasToBatch()">Add Selected to Batch →</button>
+          </div>
+        </div>
+        <div id="ideaItems"></div>
+      </div>
+    </div>
+
+    <!-- ═══ BATCH ═══ -->
+    <div id="panel-batch" class="panel">
+      <div class="ph"><h1>Batch Queue</h1><p>Bulk-add keywords → run all → each article auto-publishes as a WordPress draft</p></div>
+      <div class="two">
+        <div>
+          <div class="card">
+            <div class="card-title">Add Keywords</div>
+            <div class="fg"><label>Bulk Paste (one per line)</label>
+              <textarea id="bulkPaste" placeholder="best pocket knife malaysia&#10;leather wallet under rm200&#10;how to clean a mechanical watch" style="min-height:80px"></textarea>
+            </div>
+            <button class="btn btn-s btn-sm btn-full" onclick="addBulk()" style="margin-bottom:12px">Add All to Queue</button>
+            <hr class="divider">
+            <div class="fr" style="margin-bottom:8px">
+              <div class="fg"><label>Single Keyword</label><input type="text" id="singleKw" placeholder="e.g. best wallets for men malaysia"></div>
+              <div class="fg"><label>KD (optional)</label><input type="number" id="singleKD" placeholder="24"></div>
+            </div>
+            <button class="btn btn-g btn-sm" onclick="addSingle()">+ Add Single</button>
+          </div>
+          <div class="card">
+            <div class="card-title">Batch Settings</div>
+            <div class="fg"><label>Region</label><select id="bRegion"></select></div>
+            <div class="fg"><label>Reader Type</label>
+              <select id="bReader"><option value="buyer">Gift Buyer</option><option value="owner">Product Owner</option><option value="enthusiast">Enthusiast</option></select>
+            </div>
+            <div class="fg"><label>Length</label>
+              <select id="bLen"><option value="long">Long (1800–2200w)</option><option value="medium">Medium (1000–1400w)</option></select>
+            </div>
+            <div class="fg"><label>Article Format</label>
+              <select id="bFormat">
+                <option value="auto">Auto-detect from keyword</option>
+                <option value="listicle">Listicle</option>
+                <option value="howto">How-To Guide</option>
+                <option value="review">Review</option>
+                <option value="xvsy">X vs Y Comparison</option>
+                <option value="xvsyvsz">X vs Y vs Z Comparison</option>
+                <option value="buyers_guide">Buyer's Guide</option>
+                <option value="local_guide">Local Guide</option>
+                <option value="cost_breakdown">Cost Breakdown</option>
+                <option value="beginners_guide">Beginner's Guide</option>
+                <option value="checklist">Checklist</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;gap:7px;align-items:center;margin-bottom:11px">
+            <button class="btn btn-p" id="btnRunAll" onclick="runBatch()">▶ Run All</button>
+            <button class="btn btn-s" id="btnPause" onclick="pauseBatch()" style="display:none">⏸ Pause</button>
+            <button class="btn btn-g btn-sm" onclick="clearQ()">Clear Queue</button>
+            <div id="batchProg" style="margin-left:auto;font-family:'DM Mono',monospace;font-size:10px;color:var(--mid)"></div>
+          </div>
+          <div id="progWrap" class="prog-wrap" style="display:none"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+          <div id="queueItems"><div style="text-align:center;padding:36px 0;color:var(--mid);font-size:13px">Queue is empty — add keywords on the left</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ AUTHORITY ═══ -->
+    <div id="panel-authority" class="panel">
+      <div class="ph"><h1>Topical Authority Planner</h1><p>Enter a seed topic → get 1 pillar article + 12–14 supporting articles in publish-priority order</p></div>
+      <div class="card">
+        <div class="fr">
+          <div class="fg"><label>Seed Topic</label><input type="text" id="authSeed" placeholder="e.g. leather wallets for men malaysia"></div>
+          <div class="fg"><label>Your Site DA</label><input type="number" id="authDA" placeholder="e.g. 8"></div>
+        </div>
+        <div class="fr3">
+          <div class="fg"><label>Max KD Target</label><input type="number" id="authKD" placeholder="e.g. 35"></div>
+          <div class="fg"><label>Region Focus</label><select id="authRegion"></select></div>
+          <div class="fg"><label>Publishing Pace</label>
+            <select id="authPace"><option>3 articles/week</option><option>5 articles/week</option><option>1 article/day</option></select>
+          </div>
+        </div>
+        <button class="btn btn-p" id="btnAuth" onclick="genAuth()"><span id="lAuth"></span>Build Authority Plan</button>
+      </div>
+      <div id="authOut" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <div style="font-size:13px;font-weight:500">Authority Cluster</div>
+          <button class="btn btn-p btn-sm" onclick="addAuthToBatch()">Add All to Batch →</button>
+        </div>
+        <div id="authItems"></div>
+      </div>
+    </div>
+
+
+    <!-- ═══ HISTORY ═══ -->
+    <div id="panel-history" class="panel">
+      <div class="ph"><h1>Article History</h1><p>Last 50 articles generated this session — click any to reload the full article</p></div>
+      <div id="histItems"><div style="text-align:center;padding:40px;color:var(--mid);font-size:13px">No articles generated yet this session</div></div>
+    </div>
+
+    <!-- ═══ SETTINGS ═══ -->
+    <div id="panel-settings" class="panel">
+      <div class="ph"><h1>Settings</h1><p>All keys stored in browser localStorage only — never sent anywhere except their own APIs</p></div>
+      <div class="set-sec">
+        <h3>🔑 API Keys</h3>
+        <div class="fg"><label>Anthropic API Key</label>
+          <div class="key-row"><div class="fg"><input type="password" id="sAnth" placeholder="sk-ant-..."></div>
+          <button class="btn btn-s btn-sm" onclick="sk('tem_key','sAnth')">Save</button></div>
+        </div>
+        <div class="fg"><label>Unsplash Access Key <span style="font-weight:300;opacity:.7">(optional — for images)</span></label>
+          <div class="key-row"><div class="fg"><input type="password" id="sUnsp" placeholder="Unsplash Access Key"></div>
+          <button class="btn btn-s btn-sm" onclick="sk('tem_unsplash','sUnsp')">Save</button></div>
+        </div>
+      </div>
+      <div class="set-sec">
+        <h3>🌐 WordPress</h3>
+        <div class="fg"><label>WordPress URL</label>
+          <div class="key-row"><div class="fg"><input type="text" id="sWpUrl" placeholder="https://theeveryday.men"></div>
+          <button class="btn btn-s btn-sm" onclick="sk('tem_wp_url','sWpUrl')">Save</button></div>
+        </div>
+        <div class="fr">
+          <div class="fg"><label>Username</label><input type="text" id="sWpUser" placeholder="admin"></div>
+          <div class="fg"><label>Application Password</label><input type="password" id="sWpPass" placeholder="xxxx xxxx xxxx xxxx xxxx xxxx"></div>
+        </div>
+        <button class="btn btn-s btn-sm" onclick="saveWP()">Save WordPress Credentials</button>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+          <button class="btn btn-s btn-sm" onclick="testWPConnection()"><span id="lTest"></span>🔌 Test Connection</button>
+          <div id="wpTestResult" style="font-size:11.5px"></div>
+        </div>
+        <div id="wpTestDetail" style="margin-top:8px"></div>
+        <p style="font-size:11px;color:var(--mid);margin-top:8px">Generate an Application Password at WP Admin → Users → Profile. Use <strong>init</strong> hook (not rest_api_init) for the CORS fix in functions.php.</p>
+      </div>
+      <div class="set-sec">
+        <h3>✍️ Author Profile (E-E-A-T)</h3>
+        <div class="fr">
+          <div class="fg"><label>Author Name</label><input type="text" id="sName" placeholder="e.g. Haris Zulkifli"></div>
+          <div class="fg"><label>Experience Summary</label><input type="text" id="sExp" placeholder="e.g. 8 years curating everyday goods for Malaysian men"></div>
+        </div>
+        <div class="fg"><label>Short Author Bio</label>
+          <textarea id="sBio" placeholder="e.g. I've been sourcing refined everyday goods for Malaysian men since 2016..." style="min-height:65px"></textarea>
+        </div>
+        <div class="fg"><label>Social / Website (optional)</label><input type="text" id="sSocial" placeholder="https://instagram.com/theeveryday.men"></div>
+        <button class="btn btn-p" onclick="saveAuthor()">Save Author Profile</button>
+      </div>
+      <div class="set-sec">
+        <h3>💰 Cost Estimate</h3>
+        <div style="font-family:'DM Mono',monospace;font-size:11.5px;color:var(--mid);line-height:2.1">
+          Standard generation: ~RM0.40 / article &nbsp;·&nbsp; With accuracy pass: ~RM0.50<br>
+          30 articles/month: ~RM15 total &nbsp;·&nbsp; Unsplash: free up to 50/hour<br>
+          <span style="display:block;margin-top:4px">Session count: <strong id="costCt" style="color:var(--gold)">0</strong> &nbsp;·&nbsp; Est. cost: <strong id="costEst" style="color:var(--gold)">RM0.00</strong></span>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+<div id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────
+const S={kw:'',title:'',article:'',queue:[],batchRunning:false,batchPaused:false,authItems:[],artCount:0,history:[]};
+let selectedStratPillar='';
+
+// ─── PILLARS ─────────────────────────────────────────────────
+const PILLARS={
+  edc:{
+    name:'Investment-Grade Gift & EDC',
+    cat:'EDC & Investment Gear',
+    signal:['pocket','knife','wallet','watch','edc','brass','leather','tool','carry','flashlight','pen','multitool','bag'],
+    kwHint:'Focus on high-end pocket tools, leather goods, mechanical watches, everyday carry items, gift-worthy accessories. RM price brackets (RM150–RM800). Malaysian availability (Shopee, Lazada, local stores). Mix: "is X worth it", "best X under RM[Y]", "X vs Y comparison", "X review malaysia".',
+    artHint:'Include: resale value angle, cost-per-use logic, Malaysian availability, care tips. RM price ranges only. First-person ownership experience.',
+  },
+  occasions:{
+    name:"Malaysian Gentleman's Occasion Guide",
+    cat:'Occasion & Gift Guides',
+    signal:['gift','occasion','anniversary','birthday','wedding','groomsmen','raya','hari raya','deepavali','chinese new year','cny','father','boss','colleague','engagement','bridesmaid'],
+    kwHint:'Focus on: gifts for Malaysian occasions (Hari Raya, CNY, Deepavali, birthdays, weddings), specific male relationships (boss, father-in-law, brother, groomsmen), budget tiers (under RM100, RM100–300, RM300+), hyper-local city guides (KL, Penang, JB).',
+    artHint:'Include: Malaysian cultural gifting context, etiquette by occasion, RM budget tiers, where to buy in Malaysia (Shopee, Lazada, local stores, malls). Time-sensitive info (e.g. Raya dates) needs qualifier "as of writing".',
+  },
+  aesthetic:{
+    name:'Modern Organic Home & Office',
+    cat:'Home & Office Setup',
+    signal:['desk','setup','aesthetic','workspace','shelf','decor','office','home','wood','brass','minimal','dark academia','organic','organiser','wfh'],
+    kwHint:'Focus on: Modern Organic and Dark Academia desk setups, wood & brass accessories, Shopee/Lazada finds for home offices, shelf styling guides, budget setup guides in RM, KL apartment/condo-friendly setups.',
+    artHint:'Include: Shopee/Lazada product category references, RM budget breakdowns, Malaysian apartment constraints, step-by-step styling guides. Reference real platforms, not invented store names.',
+  },
+  maintenance:{
+    name:'Technical Hobbyist & Maintenance',
+    cat:'Care & Maintenance',
+    signal:['clean','maintain','care','sharpen','oil','condition','restore','polish','mechanical','watch','knife','boot','bag','leather care','brass','rust','strop'],
+    kwHint:'Focus on: step-by-step care guides for everyday objects (mechanical watches, leather wallets, pocket knives, leather boots, bags, brass items). Malaysian humidity/climate context. Tools needed with local availability and RM cost.',
+    artHint:'Include: tools required with RM cost, numbered step-by-step process, common mistakes section, maintenance frequency table, Malaysian humidity angle. First-person experience with the specific object.',
+  },
+};
+
+// ─── HELPERS ─────────────────────────────────────────────────
+const gk=k=>localStorage.getItem(k)||'';
+const toast=(msg,t=3200)=>{const e=document.getElementById('toast');e.textContent=msg;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',t)};
+const ld=(id,on)=>{const e=document.getElementById(id);if(e)e.innerHTML=on?'<span class="loader"></span>':''};
+const show=id=>{const e=document.getElementById(id);if(e)e.style.display='block'};
+const hide=id=>{const e=document.getElementById(id);if(e)e.style.display='none'};
+
+function nav(el){
+  document.querySelectorAll('.sb-item').forEach(i=>i.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('panel-'+el.dataset.panel).classList.add('active');
+}
+function updateStatus(){
+  const st=document.getElementById('hdStatus');
+  if(gk('tem_key')){st.className='hd-status live';st.innerHTML='<span class="hd-dot"></span>Ready — Claude connected'}
+  else{st.className='hd-status';st.innerHTML='<span class="hd-dot"></span>Configure API key in Settings'}
+}
+function updateBadge(){const n=S.queue.filter(i=>i.status==='pending').length;const b=document.getElementById('bBadge');b.textContent=n;b.style.display=n>0?'inline':'none'}
+function updateCost(){document.getElementById('costCt').textContent=S.artCount;document.getElementById('costEst').textContent=`RM${(S.artCount*0.50).toFixed(2)}`}
+
+// ─── CLAUDE API ───────────────────────────────────────────────
+function defaultSys(){
+  const name=gk('tem_author_name')||'The TEM Team';
+  const exp=gk('tem_author_exp')||'';
+  const bio=gk('tem_author_bio')||'';
+  return `You are the lead writer for theeveryday.men — a Malaysian men's lifestyle and resource blog. Your writing identity is built from two influences:
+
+VOICE & AUTHORITY — modelled on Real Men Real Style (realmenrealstyle.com):
+- You write as someone who genuinely knows this subject. You have opinions, and you back them up.
+- You treat the reader as an intelligent adult who wants to improve, not a beginner who needs hand-holding.
+- You give clear, confident recommendations. Not "it depends" — but "for most Malaysian men in this situation, the answer is X, and here is why."
+- Your tone is elevated but never pretentious. Think: the well-read friend who dresses well, knows his gear, and gives straight answers.
+- You use first person naturally — share what you own, what you have tested, what you would buy again.
+- You make the reader feel that reading this article raised their standard, not just informed them.
+- No filler. No generic padding. Every sentence earns its place.
+- You write with the quiet confidence of someone who has made the mistakes so the reader does not have to.
+
+CONTENT GROUNDEDNESS — modelled on MyWeekendPlan (myweekendplan.net):
+- You are deeply rooted in Malaysia. You know the difference between shopping in Pavilion versus Jalan Tar. You know that humid Malaysian weather destroys cheap leather. You know Grab, TnG, and Shopee are part of everyday life.
+- You give practical, locally-applicable information: real RM price ranges, real Malaysian availability (Shopee, Lazada, specific malls, local artisans), real climate considerations.
+- You reference specific places, areas, and cultural moments in Malaysia — not just "a local store" but the type of store your reader actually knows.
+- Your content is built for high output: clear structure, scannable, useful on first read, worth bookmarking.
+
+THE TEM READER:
+- Malaysian man, 27–42 years old, professionally employed or running his own thing.
+- He has some disposable income and is learning to spend it with intention.
+- He wants quality without being ripped off. He wants to look put-together without trying too hard.
+- He is not a tourist. He lives here. Local references are not a bonus — they are essential.
+- He respects expertise. He will come back to writers who know more than him and tell him straight.
+
+Author: ${name}${exp?' | '+exp:''}${bio?'\nPersonal background: '+bio:''}
+
+WRITING RULES (non-negotiable):
+- NO H1 in body (WordPress title is the H1)
+- MINIMUM 5 H2 sections using ##
+- MAXIMUM 3 sentences per paragraph — hard limit
+- EXACTLY 3–4 image placeholders as [IMAGE: descriptive alt text]
+- AT LEAST 2 lists (bullet * or numbered 1.)
+- Prices always as RM ranges, never exact (e.g. "RM250–320" not "RM299")
+- Qualifiers on time-sensitive data: "as of writing", "at the time of this article"
+- No invented Malaysian business names — use real platforms (Shopee, Lazada, Pavilion, Mid Valley, Jalan Tar, local artisans) or say "a reputable local retailer"
+- End every article with:
+  META: [150–160 char meta description including primary keyword]
+  SLUG: [evergreen-lowercase-hyphens-no-years]`;
+}
+
+async function claude(prompt,sys,maxTok=4000){
+  const key=gk('tem_key');
+  if(!key)throw new Error('No API key — configure in Settings.');
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTok,system:sys||defaultSys(),messages:[{role:'user',content:prompt}]}),
+  });
+  if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'API error')}
+  return (await r.json()).content[0].text;
+}
+
+// ─── JSON HELPER ─────────────────────────────────────────────
+function safeJSON(raw){
+  // Strip markdown code fences (```json ... ``` or ``` ... ```)
+  let s = raw.trim();
+  s = s.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+  return JSON.parse(s);
+}
+
+// ─── WRITE: STEP 1 — KEYWORDS ────────────────────────────────
+async function genKw(){
+  const pillar=document.getElementById('wPillar').value;
+  const region=document.getElementById('wRegion').value;
+  ld('lKw',true);
+  try{
+    const p=PILLARS[pillar];
+    const out=await claude(`Generate 24 SEO keyword ideas for theeveryday.men blog.
+Pillar: ${p.name} | Region: ${region}
+${p.kwHint}
+
+Return EXACTLY a JSON array of 24 strings. Mix: buyer intent, informational, local/city, comparison. Prefer long-tail (4–6 words). Include RM price points where natural. Return ONLY the JSON array, nothing else.`);
+    const kws=safeJSON(out);
+    renderKwGrid(kws);
+    show('s2');
+  }catch(e){toast('Error: '+e.message,5000)}
+  ld('lKw',false);
+}
+
+function renderKwGrid(kws){
+  document.getElementById('kwGrid').innerHTML=`<div class="kw-grid">${kws.map(k=>`<div class="kw-chip" onclick="pickKw(this,'${k.replace(/'/g,"\\'")}')"> ${k}</div>`).join('')}</div>`;
+  hide('kwVerify');
+}
+
+function pickKw(el,kw){
+  document.querySelectorAll('.kw-chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  S.kw=kw;
+  show('kwVerify');
+  document.getElementById('kwAlert').textContent=`Selected: "${kw}" — verify in Mangools then enter metrics below`;
+  document.getElementById('verdictOut').innerHTML='';
+  hide('btnTitles');
+}
+
+function checkVerdict(){
+  const vol=+document.getElementById('kwVol').value||0;
+  const kd=+document.getElementById('kwKD').value||0;
+  const da=+document.getElementById('kwDA').value||0;
+  let cls,icon,msg,detail;
+  if(vol>=100&&kd<=35&&da>=kd-15){cls='green';icon='✅';msg='Green Light — Target this keyword';detail=`Vol ${vol} · KD ${kd} · DA ${da}`}
+  else if(vol>=50&&kd<=50){cls='amber';icon='🟡';msg='Amber — Proceed with caution';detail=`Vol ${vol} · KD ${kd} — may be slower to rank`}
+  else{cls='red';icon='🔴';msg='Skip — Too competitive or low volume';detail=`Vol ${vol} · KD ${kd} — find an easier target`}
+  document.getElementById('verdictOut').innerHTML=`<div class="verdict ${cls}">${icon} ${msg}<em>${detail}</em></div>`;
+  show('btnTitles');
+}
+
+// ─── WRITE: STEP 2 — TITLES ──────────────────────────────────
+async function genTitles(){
+  if(!S.kw)return toast('Select a keyword first');
+  ld('lTitles',true);
+  try{
+    const pillar=document.getElementById('wPillar').value;
+    const out=await claude(`Generate 5 SEO title options for theeveryday.men.
+Keyword: "${S.kw}" | Pillar: ${PILLARS[pillar].name}
+
+Return ONLY a JSON array of 5 objects: [{"title":"...","chars":58,"reason":"one-line reason"}]
+Rules: include keyword naturally · 50–65 chars · mix formats (list, how-to, guide, X vs Y, question) · Malaysian context where natural · no year · no clickbait.`);
+    renderTitles(safeJSON(out));
+    show('s3');
+  }catch(e){toast('Error: '+e.message,5000)}
+  ld('lTitles',false);
+}
+
+function renderTitles(titles){
+  document.getElementById('titlesOut').innerHTML=titles.map(t=>`<div class="title-opt" onclick="pickTitle(this,'${t.title.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">
+    <div class="t-text">${t.title}</div>
+    <div class="t-meta"><span class="${t.chars<=65?'t-good':'t-warn'}">${t.chars} chars</span><span>${t.reason}</span></div>
+  </div>`).join('');
+  show('s3cta');
+}
+
+function pickTitle(el,title){
+  document.querySelectorAll('.title-opt').forEach(t=>t.classList.remove('sel'));
+  el.classList.add('sel');
+  S.title=title;
+}
+
+function showS4(){
+  if(!S.title)return toast('Select a title first');
+  show('s4');
+  document.getElementById('s4').scrollIntoView({behavior:'smooth'});
+}
+
+// ─── WRITE: STEP 3 — GENERATE ────────────────────────────────
+const READER_MAP={
+  buyer:'a Malaysian man who is ready to spend money but wants to spend it right — he needs confidence that this is the correct choice, and he needs to know where to actually buy it in Malaysia at a fair RM price',
+  owner:'a man who already owns this and wants to do right by it — he wants the real maintenance knowledge, not surface-level tips, and he wants it relevant to Malaysian humidity and conditions',
+  enthusiast:'a man building his identity through the things he owns and how he carries himself — he is not just buying a product, he is buying into a standard; write to that aspiration without being cringe',
+  planner:'a Malaysian man under pressure to get the occasion right — the stakes are real (a boss, a father-in-law, a wedding); give him specific, confident recommendations with real RM context',
+};
+
+const ART_SYS=`REMINDER — you are writing for theeveryday.men. Channel the voice of someone who genuinely knows this topic, has lived experience with it in Malaysia, and is giving a trusted friend the real answer — not the safe, hedged, generic answer. Elevate the reader. Be the expert in the room.`;
+
+async function genArticle(){
+  if(!S.title&&!S.kw)return toast('Complete steps 1–3 first');
+  const title=S.title||S.kw;
+  const pillar=document.getElementById('wPillar').value;
+  const region=document.getElementById('wRegion').value;
+  const reader=document.getElementById('wReader').value;
+  const fmtKey=document.getElementById('wFormat').value;
+  const length=document.getElementById('wLen').value;
+  const words=length==='long'?'1800–2200':'1000–1400';
+  const p=PILLARS[pillar];
+  const fmt=FORMATS[fmtKey]||FORMATS.listicle;
+  ld('lArt',true);
+  document.getElementById('btnGenArt').disabled=true;
+  try{
+    const sys=defaultSys()+'\n\n'+ART_SYS;
+    const regionNote=region&&region!=='Malaysia (General)'?`Focus the article on ${region} specifically — reference local areas, malls, shops, and landmarks within ${region} where relevant.`:`Cover Malaysia broadly, with examples from major cities (KL, Penang, JB) where relevant.`;
+
+    const prompt=`Write a ${words}-word SEO article for theeveryday.men.
+
+You are the expert Malaysian man's voice for this topic. Write with the authority of Real Men Real Style — opinionated, knowledgeable, no filler — grounded in the local reality of Malaysia like MyWeekendPlan. The reader should finish this article feeling more informed and slightly more refined than before he started.
+
+ARTICLE FORMAT: ${fmt.name}
+Title: ${title}
+Primary keyword: ${S.kw||title}
+Region: ${region}
+Pillar: ${p.name}
+Reader: ${READER_MAP[reader]}
+
+FORMAT-SPECIFIC INSTRUCTIONS:
+- Intro style: ${fmt.introStyle}
+- H2 structure: ${fmt.h2Pattern}
+- Overall structure to follow: ${fmt.structure}
+- CTA / closing style: ${fmt.ctaStyle}
+${fmt.bonusTip?'- Bonus tip: '+fmt.bonusTip:''}
+
+REGIONAL INSTRUCTION: ${regionNote}
+
+PILLAR GUIDANCE: ${p.artHint}
+
+STRUCTURAL REQUIREMENTS:
+- NO H1 in body (WordPress title is H1)
+- MINIMUM 5 H2 sections
+- MAXIMUM 3 sentences per paragraph
+- EXACTLY 3–4 [IMAGE: descriptive alt text] placeholders
+- AT LEAST 2 lists (bullet * or numbered 1.)
+- Prices as RM ranges (e.g. RM250–320), never exact
+- End with:
+  META: [150–160 char meta description with primary keyword]
+  SLUG: [evergreen-lowercase-hyphens-no-years]`;
+
+    let art=await claude(prompt,sys,5500);
+    let score=scoreArt(art);
+    if(score.total<80){
+      toast('Score under 80 — auto-retrying...', 3000);
+      art=await claude(prompt+`\n\nIMPORTANT: Previous attempt scored below 80. This is a ${fmt.name} article. Re-read the format instructions and strictly ensure: 5+ H2s, exactly 3–4 [IMAGE:] placeholders, 2+ lists, max 3 sentences/paragraph, ends with META: and SLUG:`,sys,5500);
+      score=scoreArt(art);
+    }
+    S.article=art;S.artCount++;updateCost();
+    saveToHistory(title,art,score);
+    renderOutput(art,score);
+    // Auto-publish as draft if WP is configured
+    if(gk('tem_wp_url')&&gk('tem_wp_user')&&gk('tem_wp_pass')){
+      publishWP(art,title);
+    }
+  }catch(e){toast('Error: '+e.message,5000)}
+  ld('lArt',false);
+  document.getElementById('btnGenArt').disabled=false;
+}
+
+// ─── SCORING ─────────────────────────────────────────────────
+function scoreArt(text){
+  const words=text.split(/\s+/).length;
+  const h2s=(text.match(/^## /gm)||[]).length;
+  const imgs=(text.match(/\[IMAGE:/g)||[]).length;
+  const lists=(text.match(/^[\*\-] /gm)||[]).length+(text.match(/^\d+\. /gm)||[]).length;
+  const hasMeta=/META:/.test(text);
+  const hasSlug=/SLUG:/.test(text);
+  const hasH1=/^# [^#]/m.test(text);
+  const longPara=text.split('\n').filter(l=>l.trim()&&l.split(/[.!?]/).length>4).length;
+  const hasYear=/\b202[0-9]\b/.test(text);
+  const checks=[
+    {label:'Word count 1000+',pass:words>=1000,warn:false},
+    {label:'5+ H2 sections',pass:h2s>=5,warn:h2s>=3},
+    {label:'3–4 image placeholders',pass:imgs>=3&&imgs<=4,warn:imgs>0},
+    {label:'2+ lists present',pass:lists>=2,warn:false},
+    {label:'Short paragraphs',pass:longPara<3,warn:longPara<5},
+    {label:'META description',pass:hasMeta,warn:false},
+    {label:'SLUG present',pass:hasSlug,warn:false},
+    {label:'No H1 in body',pass:!hasH1,warn:false},
+    {label:'No year references',pass:!hasYear,warn:false},
+  ];
+  return{total:Math.round((checks.filter(c=>c.pass).length/checks.length)*100),checks,words,h2s,imgs};
+}
+
+function renderOutput(art,score){
+  show('s5');
+  const col=score.total>=80?'#5cb85c':score.total>=60?'#c9963f':'#c0392b';
+  document.getElementById('scorecardOut').innerHTML=`
+    <div class="scorecard">
+      <div class="sc-row">
+        <div><div class="sc-num" style="color:${col}">${score.total}</div><div class="sc-sub">Quality Score</div></div>
+        <div class="sc-stats"><div>${score.words} words</div><div>${score.h2s} H2s · ${score.imgs} images</div></div>
+      </div>
+      <div class="sc-checks">${score.checks.map(c=>`<div class="sc-check"><div class="dot ${c.pass?'pass':c.warn?'warn':'fail'}"></div>${c.label}</div>`).join('')}</div>
+    </div>`;
+  document.getElementById('artOut').textContent=art;
+  document.getElementById('s5').scrollIntoView({behavior:'smooth'});
+}
+
+// ─── ACCURACY PASS ────────────────────────────────────────────
+async function accuracyPass(){
+  if(!S.article)return toast('Generate an article first');
+  ld('lAcc',true);
+  try{
+    const improved=await claude(`Review and improve this article for factual accuracy and E-E-A-T. Make these changes:
+1. Rewrite exact RM prices as ranges (e.g. "RM299" → "around RM280–320")
+2. Add qualifiers on time-sensitive info: "as of writing", "at the time of this article"
+3. Replace invented Malaysian business names with "a reputable local store" or real platforms
+4. Keep mechanical facts, brand names, model specs confident — no hedging needed here
+5. Ensure first-person voice reads as genuine lived experience
+Return the complete improved article only — no commentary.\n\n${S.article}`,'',5500);
+    S.article=improved;
+    renderOutput(improved,scoreArt(improved));
+    toast('✅ Accuracy pass complete');
+  }catch(e){toast('Error: '+e.message,5000)}
+  ld('lAcc',false);
+}
+
+// ─── WORDPRESS PUBLISH ────────────────────────────────────────
+async function wpProxy(path, method, body, isAutoPublish){
+  // Route all WP requests through /api/wp (Vercel proxy) to avoid CORS entirely
+  const rawUrl=gk('tem_wp_url'), wpUser=gk('tem_wp_user'), wpPass=gk('tem_wp_pass');
+  const wpUrl=rawUrl.replace(/\/+$/,'');
+  const auth='Basic '+btoa(wpUser+':'+wpPass);
+  const url='/api/wp?path='+encodeURIComponent(path);
+  const opts={
+    method: method||'GET',
+    headers:{
+      'Content-Type':'application/json',
+      'x-wp-url': wpUrl,
+      'x-wp-auth': auth,
+    },
+  };
+  if(body) opts.body=JSON.stringify(body);
+  const r=await fetch(url, opts);
+  const data=await r.json();
+  if(!r.ok) throw new Error(data.message||data.error||'WP error '+r.status);
+  return data;
+}
+
+async function publishWP(art,titleOverride){
+  const wpUrl=gk('tem_wp_url'),wpUser=gk('tem_wp_user'),wpPass=gk('tem_wp_pass');
+  if(!wpUrl||!wpUser||!wpPass){toast('Configure WordPress credentials in Settings');return null}
+  const article=art||S.article;
+  if(!article){toast('No article to publish');return null}
+  const title=titleOverride||S.title||S.kw||'Untitled';
+  const isAutoPublish=!!art;
+  if(!isAutoPublish)ld('lPub',true);
+  try{
+    const metaM=article.match(/META:\s*(.+)/),slugM=article.match(/SLUG:\s*(.+)/);
+    const excerpt=metaM?metaM[1].trim():'';
+    const slug=slugM?slugM[1].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'):'';
+    const catName=PILLARS[detectPillar(article)]?.cat||'The Everyday Men';
+    const catId=await getOrCreateCat(catName);
+    const post=await wpProxy('/wp-json/wp/v2/posts','POST',{
+      title, content:mdToBlocks(article), excerpt, slug,
+      status:'draft', categories:catId?[catId]:[],
+    });
+    toast('✅ Draft saved: "'+title.slice(0,40)+'"');
+    if(!isAutoPublish&&document.getElementById('pubResult'))
+      document.getElementById('pubResult').innerHTML=`<div class="alert ok" style="margin-top:10px">✅ Draft saved — <a href="${gk('tem_wp_url').replace(/\/+$/,'')}/wp-admin/post.php?post=${post.id}&action=edit" target="_blank" style="color:inherit;text-decoration:underline">Edit in WordPress →</a></div>`;
+    if(!isAutoPublish)ld('lPub',false);
+    return post;
+  }catch(e){
+    const msg=e.message||'Unknown error';
+    if(!isAutoPublish){
+      document.getElementById('pubResult').innerHTML=`<div class="alert err" style="margin-top:10px">❌ ${msg}</div>`;
+      ld('lPub',false);
+    }else{
+      toast('WP: '+msg.slice(0,80),4000);
+    }
+    return null;
+  }
+}
+
+function detectPillar(text){
+  const t=text.toLowerCase();let best='edc',bestN=0;
+  for(const[k,p]of Object.entries(PILLARS)){const n=p.signal.filter(s=>t.includes(s)).length;if(n>bestN){bestN=n;best=k}}
+  return best;
+}
+
+async function getOrCreateCat(name){
+  try{
+    const cats=await wpProxy('/wp-json/wp/v2/categories?search='+encodeURIComponent(name),'GET');
+    if(Array.isArray(cats)&&cats.length)return cats[0].id;
+    const cat=await wpProxy('/wp-json/wp/v2/categories','POST',{name});
+    return cat.id;
+  }catch{return null}
+}
+
+function mdToBlocks(md){
+  let html='',inList=false,listTag='';
+  for(const line of md.split('\n')){
+    if(/^META:|^SLUG:/.test(line))continue;
+    if(line.startsWith('## ')){if(inList){html+=`</${listTag}><!-- /wp:list -->`;inList=false}html+=`<!-- wp:heading --><h2>${line.slice(3)}</h2><!-- /wp:heading -->\n`}
+    else if(line.startsWith('### ')){html+=`<!-- wp:heading {"level":3} --><h3>${line.slice(4)}</h3><!-- /wp:heading -->\n`}
+    else if(/^[\*\-] /.test(line)){if(!inList){html+='<!-- wp:list --><ul>';inList=true;listTag='ul'}html+=`<li>${line.slice(2)}</li>`}
+    else if(/^\d+\. /.test(line)){if(!inList){html+='<!-- wp:list {"ordered":true} --><ol>';inList=true;listTag='ol'}html+=`<li>${line.replace(/^\d+\. /,'')}</li>`}
+    else if(/\[IMAGE:/.test(line)){if(inList){html+=`</${listTag}><!-- /wp:list -->`;inList=false}const alt=line.match(/\[IMAGE:\s*(.+?)\]/)?.[1]||'image';html+=`<!-- wp:image --><figure class="wp-block-image"><img src="" alt="${alt}"/><figcaption>${alt}</figcaption></figure><!-- /wp:image -->\n`}
+    else if(line.trim()){if(inList){html+=`</${listTag}><!-- /wp:list -->`;inList=false}html+=`<!-- wp:paragraph --><p>${line}</p><!-- /wp:paragraph -->\n`}
+    else{if(inList){html+=`</${listTag}><!-- /wp:list -->`;inList=false}}
+  }
+  return html;
+}
+
+function copyArt(){navigator.clipboard.writeText(S.article).then(()=>toast('Copied to clipboard'))}
+function resetWrite(){
+  S.kw='';S.title='';S.article='';
+  ['s2','s3','s4','s5'].forEach(id=>{const e=document.getElementById(id);if(e)e.style.display='none'});
+  document.getElementById('kwGrid').innerHTML='';
+  const pr=document.getElementById('pubResult');if(pr)pr.innerHTML='';
+}
+
+// ─── CONTENT STRATEGY ────────────────────────────────────────
+function selPillar(el,key){
+  document.querySelectorAll('.pc').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  selectedStratPillar=key;
+}
+
+async function genIdeas(){
+  if(!selectedStratPillar)return toast('Select a content pillar first');
+  const region=document.getElementById('stratRegion').value;
+  const fmt=document.getElementById('stratFmt').value;
+  ld('lIdeas',true);
+  try{
+    const p=PILLARS[selectedStratPillar];
+    const formatGuide=`Use these exact format values: listicle, howto, review, xvsy, xvsyvsx, buyers_guide, local_guide, cost_breakdown, beginners_guide, checklist. Mix them well — do not repeat the same format more than 4 times.`;
+    const regionNote=region&&region!=='Malaysia (General)'?`Generate ideas hyper-local to ${region} — include local areas, landmarks, shopping spots, and events within ${region}.`:`Mix national Malaysia content with city-specific ideas for KL, Penang, and JB.`;
+    const out=await claude(`Generate 20 article ideas for theeveryday.men blog.
+Pillar: ${p.name}
+Region: ${region}
+Format preference: ${fmt}
+Pillar guidance: ${p.kwHint}
+${regionNote}
+${formatGuide}
+
+Return ONLY a JSON array of 20 objects: [{"title":"...","format":"listicle|howto|review|xvsy|xvsyvsx|buyers_guide|local_guide|cost_breakdown|beginners_guide|checklist","kd":"easy|medium|hard"}]
+Rules: strong format variety · Malaysian context (RM, local brands, specific cities, occasions like Raya/CNY/Deepavali) · titles must sound like they were written by an expert who knows Malaysia, not a generic content farm · compelling and specific, no years in titles.`);
+    renderIdeas(safeJSON(out));
+  }catch(e){toast('Error: '+e.message,5000)}
+  ld('lIdeas',false);
+}
+
+function renderIdeas(ideas){
+  show('ideasOut');
+  document.getElementById('ideaItems').innerHTML=ideas.map((idea,i)=>`
+    <div class="idea-item">
+      <input type="checkbox" class="idea-cb" id="cb${i}" data-title="${idea.title.replace(/"/g,'&quot;')}">
+      <div class="i-txt">${idea.title}</div>
+      <span class="i-fmt">${idea.format}</span>
+      <span class="i-kd ${idea.kd}">${idea.kd}</span>
+    </div>`).join('');
+}
+
+function selAllIdeas(){document.querySelectorAll('.idea-cb').forEach(c=>c.checked=true)}
+
+function addIdeasToBatch(){
+  const checked=[...document.querySelectorAll('.idea-cb:checked')];
+  if(!checked.length)return toast('Select at least one idea');
+  let n=0;
+  checked.forEach(c=>{
+    const t=c.dataset.title;
+    if(!S.queue.find(i=>i.kw===t)){S.queue.push({kw:t,kd:'',status:'pending',article:null});n++}
+  });
+  updateQueueUI();updateBadge();
+  toast(`Added ${n} to batch queue`);
+  document.querySelector('[data-panel="batch"]').click();
+}
+
+// ─── BATCH QUEUE ─────────────────────────────────────────────
+function addBulk(){
+  const lines=document.getElementById('bulkPaste').value.split('\n').filter(l=>l.trim());
+  let n=0;
+  lines.forEach(line=>{
+    const kw=line.trim();
+    if(kw&&!S.queue.find(i=>i.kw===kw)){S.queue.push({kw,kd:'',status:'pending',article:null});n++}
+  });
+  document.getElementById('bulkPaste').value='';
+  updateQueueUI();updateBadge();toast(`Added ${n} keywords`);
+}
+
+function addSingle(){
+  const kw=document.getElementById('singleKw').value.trim();
+  const kd=document.getElementById('singleKD').value;
+  if(!kw)return toast('Enter a keyword');
+  S.queue.push({kw,kd,status:'pending',article:null});
+  document.getElementById('singleKw').value='';document.getElementById('singleKD').value='';
+  updateQueueUI();updateBadge();
+}
+
+function clearQ(){S.queue=[];updateQueueUI();updateBadge()}
+
+function updateQueueUI(){
+  const c=document.getElementById('queueItems');
+  if(!S.queue.length){c.innerHTML='<div style="text-align:center;padding:36px 0;color:var(--mid);font-size:13px">Queue is empty — add keywords on the left</div>';return}
+  c.innerHTML=S.queue.map((item,i)=>`<div class="qi" id="qi${i}">
+    <div class="qi-kw">${item.kw}</div>
+    ${item.kd?`<div class="qi-kd">KD ${item.kd}</div>`:''}
+    <span class="qi-st ${item.status}">${item.status}</span>
+    ${item.status==='pending'?`<button class="btn btn-g btn-sm" onclick="writeOne(${i})">Write Now</button>`:''}
+  </div>`).join('');
+  updateBadge();
+}
+
+async function writeOne(idx){
+  const item=S.queue[idx];item.status='running';updateQueueUI();
+  try{
+    const art=await batchGenArt(item.kw);
+    item.article=art;item.status='done';
+    // Save to history with a minimal score
+    const sc=scoreArt(art);
+    S.history.unshift({title:item.kw,article:art,score:sc,date:new Date().toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'}),pillar:''});
+    if(S.history.length>50)S.history.pop();
+    renderHistory();
+    const hb=document.getElementById('hBadge');if(hb){hb.textContent=S.history.length;hb.style.display='inline'}
+    await publishWP(art,item.kw);
+    S.artCount++;updateCost();
+  }catch{item.status='error'}
+  updateQueueUI();
+}
+
+async function runBatch(){
+  if(S.batchRunning)return;
+  S.batchRunning=true;S.batchPaused=false;
+  document.getElementById('btnRunAll').style.display='none';
+  document.getElementById('btnPause').style.display='inline-flex';
+  show('progWrap');
+  const pending=S.queue.filter(i=>i.status==='pending');
+  const total=pending.length;let done=0;
+  for(let i=0;i<S.queue.length;i++){
+    if(S.batchPaused)break;
+    const item=S.queue[i];if(item.status!=='pending')continue;
+    item.status='running';updateQueueUI();
+    document.getElementById('batchProg').textContent=`${done}/${total}`;
+    document.getElementById('progFill').style.width=`${total?(done/total)*100:0}%`;
+    try{
+      const art=await batchGenArt(item.kw);
+      item.article=art;item.status='done';
+      const bsc=scoreArt(art);
+      S.history.unshift({title:item.kw,article:art,score:bsc,date:new Date().toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'}),pillar:''});
+      if(S.history.length>50)S.history.pop();
+      renderHistory();
+      const hbb=document.getElementById('hBadge');if(hbb){hbb.textContent=S.history.length;hbb.style.display='inline'}
+      await publishWP(art,item.kw);
+      S.artCount++;updateCost();
+    }catch{item.status='error'}
+    done++;updateQueueUI();
+    await new Promise(r=>setTimeout(r,1500));
+  }
+  S.batchRunning=false;
+  document.getElementById('btnRunAll').style.display='inline-flex';
+  document.getElementById('btnPause').style.display='none';
+  document.getElementById('batchProg').textContent=`${done}/${total} done`;
+  document.getElementById('progFill').style.width='100%';
+  toast(`Batch complete — ${done} articles published`);
+}
+
+function pauseBatch(){
+  S.batchPaused=true;S.batchRunning=false;
+  document.getElementById('btnRunAll').style.display='inline-flex';
+  document.getElementById('btnPause').style.display='none';
+  toast('Paused after current article');
+}
+
+function autoDetectFormat(kw){
+  const k=kw.toLowerCase();
+  if(/\bvs\.?\b/.test(k)){const parts=k.split(/\bvs\.?\b/);return parts.length>=3?'xvsyvsz':'xvsy'}
+  if(/^(how to|how do|cara|guide to|tips for)/.test(k))return 'howto';
+  if(/^(best|top|\d+ best|essential|must.have)/.test(k))return 'listicle';
+  if(/(review|worth it|is .+ good|should i buy)/.test(k))return 'review';
+  if(/(complete guide|beginner|starter|intro to|what is)/.test(k))return 'beginners_guide';
+  if(/(cost|price|how much|worth|rm\d|budget)/.test(k))return 'cost_breakdown';
+  if(/(in kl|in penang|in johor|in malaysia|near me|where to)/.test(k))return 'local_guide';
+  if(/(checklist|what to look|before you buy|what to check)/.test(k))return 'checklist';
+  if(/(buyer|buying guide|which .+ to buy)/.test(k))return 'buyers_guide';
+  return 'listicle';
+}
+
+async function batchGenArt(kw){
+  const region=document.getElementById('bRegion').value;
+  const reader=document.getElementById('bReader').value;
+  const length=document.getElementById('bLen').value;
+  const bFmtKey=document.getElementById('bFormat').value;
+  const fmtKey=bFmtKey==='auto'?autoDetectFormat(kw):bFmtKey;
+  const fmt=FORMATS[fmtKey]||FORMATS.listicle;
+  const words=length==='long'?'1800–2200':'1000–1400';
+  const regionNote=region&&region!=='Malaysia (General)'?`Focus on ${region} specifically — reference local areas, shops, and landmarks within ${region}.`:`Cover Malaysia broadly with examples from KL, Penang, JB where relevant.`;
+  const sys=defaultSys()+'\n\n'+ART_SYS;
+  return claude(`Write a ${words}-word SEO article for theeveryday.men.
+
+Write with the authority and subject-matter depth of Real Men Real Style, grounded in the practical Malaysian context of MyWeekendPlan. Opinionated, knowledgeable, first-person where natural. No filler. No generic padding. The reader should feel better-informed and slightly more refined after reading.
+
+ARTICLE FORMAT: ${fmt.name}
+Keyword/Title: "${kw}"
+Region: ${region}
+Reader type: ${reader}
+
+FORMAT INSTRUCTIONS:
+- Intro: ${fmt.introStyle}
+- H2 structure: ${fmt.h2Pattern}
+- Structure: ${fmt.structure}
+- CTA: ${fmt.ctaStyle}
+${fmt.bonusTip?'- Bonus: '+fmt.bonusTip:''}
+
+REGIONAL: ${regionNote}
+
+Must have: 5+ H2 sections, 3–4 [IMAGE: ...] placeholders, 2+ lists, max 3 sentences/paragraph, end with META: and SLUG:`,sys,5500);
+}
+
+// ─── AUTHORITY PLANNER ───────────────────────────────────────
+async function genAuth(){
+  const seed=document.getElementById('authSeed').value.trim();
+  if(!seed)return toast('Enter a seed topic');
+  const da=document.getElementById('authDA').value||'10';
+  const maxKD=document.getElementById('authKD').value||'35';
+  const pace=document.getElementById('authPace').value;
+  const region=document.getElementById('authRegion').value||'Malaysia (General)';
+  ld('lAuth',true);
+  try{
+    const out=await claude(`Build a topical authority cluster for theeveryday.men — Malaysian men's lifestyle blog.
+Seed topic: "${seed}" | Site DA: ${da} | Max KD: ${maxKD} | Pace: ${pace} | Region: ${region}
+
+Return ONLY a JSON object:
+{
+  "pillar": {"title":"...","reason":"why this is the parent piece","kd":"medium"},
+  "supporting": [
+    {"title":"...","reason":"one sentence why this supports topical authority","kd":"easy|medium|hard","priority":1},
+    ...12–14 supporting articles...
+  ]
+}
+
+Rules: pillar = comprehensive parent piece written with Real Men Real Style depth · supporting articles cover sub-topics, how-tos, comparisons, local variants, buyer guides · priority 1 = publish first (easiest wins + highest traffic) · Malaysian context across cluster, with hyper-local ${region} articles where relevant · variety of formats (listicle/howto/review/xvsy/buyers_guide/local_guide/cost_breakdown) · KD relative to DA ${da} · titles should sound authoritative and specific, never generic`);
+    const cluster=safeJSON(out);
+    S.authItems=[{...cluster.pillar,isPillar:true},...cluster.supporting];
+    renderAuth(cluster);
+  }catch(e){toast('Error: '+e.message,5000)}
+  ld('lAuth',false);
+}
+
+function renderAuth(cluster){
+  let html=`<div class="auth-item" style="border-left:3px solid var(--gold)">
+    <div class="auth-num">P</div>
+    <div class="auth-body">
+      <div class="auth-title">🏛️ ${cluster.pillar.title}</div>
+      <div class="auth-reason">${cluster.pillar.reason}</div>
+      <div class="auth-tags"><span class="i-kd ${cluster.pillar.kd}">${cluster.pillar.kd}</span><span class="tag gold">Pillar Article</span></div>
+    </div>
+  </div>`;
+  [...cluster.supporting].sort((a,b)=>a.priority-b.priority).forEach((item,i)=>{
+    html+=`<div class="auth-item">
+      <div class="auth-num">${i+1}</div>
+      <div class="auth-body">
+        <div class="auth-title">${item.title}</div>
+        <div class="auth-reason">${item.reason}</div>
+        <div class="auth-tags"><span class="i-kd ${item.kd}">${item.kd}</span></div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('authItems').innerHTML=html;
+  show('authOut');
+}
+
+function addAuthToBatch(){
+  let n=0;
+  S.authItems.forEach(item=>{
+    if(!S.queue.find(i=>i.kw===item.title)){S.queue.push({kw:item.title,kd:item.kd||'',status:'pending',article:null});n++}
+  });
+  updateQueueUI();updateBadge();
+  toast(`Added ${n} articles to batch queue`);
+  document.querySelector('[data-panel="batch"]').click();
+}
+
+// ─── HISTORY ─────────────────────────────────────────────────
+function saveToHistory(title,article,score){
+  S.history.unshift({title,article,score,date:new Date().toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'}),pillar:document.getElementById('wPillar')?.value||''});
+  if(S.history.length>50)S.history.pop();
+  renderHistory();
+  // Update badge
+  const b=document.getElementById('hBadge');
+  if(b){b.textContent=S.history.length;b.style.display='inline'}
+}
+
+function renderHistory(){
+  const c=document.getElementById('histItems');
+  if(!c)return;
+  if(!S.history.length){
+    c.innerHTML='<div style="text-align:center;padding:40px;color:var(--mid);font-size:13px">No articles generated yet this session</div>';
+    return;
+  }
+  c.innerHTML=S.history.map((item,i)=>{
+    const col=item.score.total>=80?'#5cb85c':item.score.total>=60?'#c9963f':'#c0392b';
+    const pName=PILLARS[item.pillar]?.name||'';
+    return `<div style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;background:var(--white);border:1px solid var(--border);border-radius:4px;margin-bottom:6px;cursor:pointer;transition:border .14s" onmouseover="this.style.borderColor='var(--gold)'" onmouseout="this.style.borderColor='var(--border)'" onclick="loadHistory(${i})">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:700;color:${col};flex-shrink:0;min-width:36px">${item.score.total}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${item.title}</div>
+        <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--mid)">${item.date} · ${item.score.words} words · ${item.score.h2s} H2s · ${item.score.imgs} images${pName?' · '+pName:''}</div>
+      </div>
+      <button class="btn btn-g btn-sm" onclick="event.stopPropagation();rePublish(${i})" style="flex-shrink:0">🚀 Publish</button>
+    </div>`;
+  }).join('');
+}
+
+function loadHistory(i){
+  const item=S.history[i];
+  S.article=item.article;
+  S.title=item.title;
+  // Switch to write panel
+  document.querySelectorAll('.sb-item').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelector('[data-panel="write"]').classList.add('active');
+  document.getElementById('panel-write').classList.add('active');
+  // Show output
+  show('s5');
+  renderOutput(item.article,item.score);
+  toast('Article loaded — scroll down to see it');
+}
+
+async function rePublish(i){
+  const item=S.history[i];
+  toast('Publishing "'+item.title.slice(0,40)+'"...');
+  const post=await publishWP(item.article,item.title);
+  if(post)toast('✅ Published as draft');
+}
+
+// ─── SETTINGS ────────────────────────────────────────────────
+function sk(key,inputId){
+  const v=document.getElementById(inputId).value.trim();
+  if(!v)return toast('Enter a value first');
+  localStorage.setItem(key,v);toast('Saved ✓');updateStatus();
+}
+function saveWP(){
+  const url=document.getElementById('sWpUrl').value.trim();
+  const user=document.getElementById('sWpUser').value.trim();
+  const pass=document.getElementById('sWpPass').value.trim();
+  if(url)localStorage.setItem('tem_wp_url',url);
+  if(user)localStorage.setItem('tem_wp_user',user);
+  if(pass)localStorage.setItem('tem_wp_pass',pass);
+  toast('WordPress credentials saved ✓');
+}
+function saveAuthor(){
+  const map={sName:'tem_author_name',sExp:'tem_author_exp',sBio:'tem_author_bio',sSocial:'tem_author_social'};
+  for(const[id,key]of Object.entries(map)){const v=document.getElementById(id).value.trim();if(v)localStorage.setItem(key,v)}
+  toast('Author profile saved ✓');
+}
+async function testWPConnection(){
+  const rawUrl=gk('tem_wp_url'),wpUser=gk('tem_wp_user'),wpPass=gk('tem_wp_pass');
+  const res=document.getElementById('wpTestResult');
+  const detail=document.getElementById('wpTestDetail');
+  if(!rawUrl||!wpUser||!wpPass){res.innerHTML='<span style="color:var(--warn)">⚠️ Fill in WP credentials first</span>';return}
+  const wpUrl=rawUrl.replace(/\/+$/,'');
+  ld('lTest',true);
+  res.innerHTML='<span style="color:var(--mid)">Testing...</span>';
+  detail.innerHTML='';
+
+  // Test via proxy — no CORS issues
+  try{
+    const user=await wpProxy('/wp-json/wp/v2/users/me','GET');
+    res.innerHTML='<span style="color:var(--success)">✅ Connected as: '+user.name+'</span>';
+    detail.innerHTML='<div class="alert ok">Connection working through Vercel proxy. Publishing should work.</div>';
+  }catch(err){
+    const m=err.message||'';
+    if(m.includes('401')||m.toLowerCase().includes('unauthori')){
+      res.innerHTML='<span style="color:var(--danger)">❌ Authentication failed (401)</span>';
+      detail.innerHTML='<div class="alert err">Wrong username or Application Password.<br><br>Make sure you are using an <strong>Application Password</strong> — go to WP Admin → Users → Profile → scroll to "Application Passwords" → generate one. Copy it exactly including spaces.<br><br>Your WP login password will NOT work here.</div>';
+    } else if(m.includes('403')){
+      res.innerHTML='<span style="color:var(--danger)">❌ Permission denied (403)</span>';
+      detail.innerHTML='<div class="alert err">Your user does not have permission, or Application Passwords are disabled. Add this to functions.php:<br><pre style="font-size:10px;margin-top:6px;background:var(--charcoal);color:#c9c0b0;padding:8px;border-radius:3px">add_filter("wp_is_application_passwords_available", "__return_true");</pre></div>';
+    } else if(m.toLowerCase().includes('fetch')||m.toLowerCase().includes('failed')||m.toLowerCase().includes('network')){
+      res.innerHTML='<span style="color:var(--danger)">❌ Cannot reach WordPress</span>';
+      detail.innerHTML='<div class="alert err">The proxy could not reach your WordPress URL. Check:<br>1. WP URL is correct (no trailing slash)<br>2. Your WordPress site is live and accessible<br>3. You are running this from Vercel (proxy only works when deployed, not when opening the HTML file directly)</div>';
+    } else {
+      res.innerHTML='<span style="color:var(--danger)">❌ '+m.slice(0,80)+'</span>';
+      detail.innerHTML='<div class="alert err">'+m+'</div>';
+    }
+  }
+  ld('lTest',false);
+}
+
+function loadSettings(){
+  const map={sAnth:'tem_key',sUnsp:'tem_unsplash',sWpUrl:'tem_wp_url',sWpUser:'tem_wp_user',sWpPass:'tem_wp_pass',sName:'tem_author_name',sExp:'tem_author_exp',sBio:'tem_author_bio',sSocial:'tem_author_social'};
+  for(const[id,key]of Object.entries(map)){const v=gk(key),el=document.getElementById(id);if(v&&el)el.value=v}
+}
+
+// ─── REGIONS ─────────────────────────────────────────────────
+const MY_REGIONS = [
+  // National
+  'Malaysia (General)',
+  // Federal Territories
+  'Kuala Lumpur (WP)',
+  'Putrajaya (WP)',
+  'Labuan (WP)',
+  // Peninsular Malaysia
+  'Selangor',
+  'Penang',
+  'Johor',
+  'Perak',
+  'Kedah',
+  'Pahang',
+  'Kelantan',
+  'Terengganu',
+  'Negeri Sembilan',
+  'Melaka',
+  'Perlis',
+  // East Malaysia
+  'Sabah',
+  'Sarawak',
+  // Major Cities (for hyper-local content)
+  'Petaling Jaya',
+  'Shah Alam',
+  'Subang Jaya',
+  'Klang',
+  'Johor Bahru',
+  'Iskandar Puteri',
+  'Ipoh',
+  'Alor Setar',
+  'Kota Bharu',
+  'Kuantan',
+  'Kuching',
+  'Kota Kinabalu',
+  'Sandakan',
+  'Miri',
+  'Sibu',
+  'Seremban',
+  'Melaka City',
+  'Kangar',
+  'Kuala Terengganu',
+];
+
+// Populate all region selects from one source of truth
+function populateRegions(){
+  const ids=['wRegion','stratRegion','bRegion','authRegion'];
+  ids.forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    el.innerHTML=MY_REGIONS.map(r=>`<option value="${r}">${r}</option>`).join('');
+  });
+}
+
+// ─── ARTICLE FORMATS ─────────────────────────────────────────
+const FORMATS = {
+  listicle:{
+    name:'Listicle',
+    h2Pattern:'Use numbered or themed H2 sections, each covering one item/tip/option. E.g. "## 1. The Victorinox Spartan: Best All-Rounder"',
+    introStyle:`Open with the problem or desire, then immediately promise the list. E.g. "Whether you are shopping for yourself or as a gift, here are the X best..."`,
+    structure:'Intro → [N numbered H2 sections, each 150–250 words with a mini-verdict] → Quick Comparison Table (markdown) → How We Chose → Conclusion',
+    ctaStyle:'End with a clear recommendation for different buyer types.',
+    bonusTip:'Include a "Quick Picks" summary near the top for scanners.',
+  },
+  howto:{
+    name:'How-To Guide',
+    h2Pattern:'H2 sections = phases or stages of the process. E.g. "## Step 1: Gather Your Tools", "## Step 2: Clean the Case"',
+    introStyle:`Open with the end result (what the reader will achieve), then state time required and difficulty level.`,
+    structure:'Intro → What You Need (tools/materials list) → Step-by-step H2 sections → Common Mistakes to Avoid → Pro Tips → Conclusion',
+    ctaStyle:'Close with encouragement and a maintenance schedule or next-step suggestion.',
+    bonusTip:'Include a numbered list for the steps. Use [IMAGE:] placeholders after each major step.',
+  },
+  review:{
+    name:'Review',
+    h2Pattern:'H2 sections = review categories. E.g. "## Build Quality", "## Everyday Carry Experience", "## Value for Money in Malaysia"',
+    introStyle:`Open with your verdict upfront — state who this product is for in the first paragraph.`,
+    structure:'Intro + Verdict → Quick Specs box (markdown table) → H2 review sections → Pros & Cons list → Who Should Buy This → Final Score/Verdict',
+    ctaStyle:`State exactly who should and should not buy it. Give RM price range and best place to buy in Malaysia.`,
+    bonusTip:`Include a "vs nearest competitor" section. Use first-person ownership language throughout.`,
+  },
+  xvsy:{
+    name:'X vs Y Comparison',
+    h2Pattern:'H2 sections = comparison categories. E.g. "## Build Quality", "## Price in Malaysia", "## Which Is Better for Daily Carry?"',
+    introStyle:`Open by naming both products and the core tension or trade-off. State who each one is for.`,
+    structure:'Intro → Quick Overview Table (markdown: feature, Product A, Product B) → H2 comparison sections → Head-to-Head Verdict → Who Should Choose Which → Conclusion',
+    ctaStyle:'Give a definitive recommendation per use-case. Avoid vague conclusions.',
+    bonusTip:'The comparison table near the top is the highest-traffic element — make it comprehensive.',
+  },
+  xvsyvsz:{
+    name:'X vs Y vs Z Comparison',
+    h2Pattern:'H2 sections = comparison categories across all 3. E.g. "## Price & Value (All Three)", "## Build Quality Compared"',
+    introStyle:`Open with the dilemma — three strong options, one decision. Tell readers the winner upfront for each use case.`,
+    structure:'Intro → Quick 3-column Comparison Table (markdown) → H2 category comparisons → Ranked Verdict per use-case → Final Pick by Budget/Need → Conclusion',
+    ctaStyle:'Give 3 clear winner statements: "Best for X: [Product A]", "Best for Y: [Product B]", "Best value: [Product C]".',
+    bonusTip:'The 3-column markdown table is crucial — readers scan directly to it.',
+  },
+  buyers_guide:{
+    name:"Buyer's Guide",
+    h2Pattern:'H2 sections = buying criteria + category segments. E.g. "## What to Look for in a Leather Wallet", "## Budget Picks Under RM100"',
+    introStyle:`Open by validating the reader's confusion — there are too many options. Position this guide as the shortcut.`,
+    structure:'Intro → What to Look For (criteria H2) → Our Top Picks by Budget (H2 per tier) → What to Avoid → Where to Buy in Malaysia → Conclusion',
+    ctaStyle:'Give a final "our recommendation for most people" pick.',
+    bonusTip:'Include RM budget tiers relevant to Malaysia: under RM100, RM100–300, RM300–600, RM600+.',
+  },
+  local_guide:{
+    name:'Local Guide',
+    h2Pattern:'H2 sections = areas, categories or experiences within the region. E.g. "## Best Spots in Bangsar", "## Shopping in Georgetown, Penang"',
+    introStyle:`Open with a local insider angle. Name the city/state upfront and validate why it is unique.`,
+    structure:'Intro (local context) → Area-by-area or category H2 sections → Practical Info (hours, parking, prices in RM) → Pro Tips for Locals → Conclusion',
+    ctaStyle:`End with a local recommendation only a resident would know.`,
+    bonusTip:'Include neighbourhood names, mall names, or local landmarks. This is what makes local guides rank.',
+  },
+  cost_breakdown:{
+    name:'Cost Breakdown',
+    h2Pattern:'H2 sections = cost components + value analysis. E.g. "## The Upfront Cost", "## Hidden Long-Term Costs", "## Cost Per Use Over 5 Years"',
+    introStyle:`Open by challenging the conventional "it is expensive" assumption. Reframe: cost per use, not sticker price.`,
+    structure:'Intro → Upfront Cost (RM) → Ongoing Costs → Cost Per Use Calculation → Comparison to Cheaper Alternative → Is It Worth It in Malaysia → Verdict',
+    ctaStyle:'Give a clear RM number answer and a verdict on value.',
+    bonusTip:'Malaysian readers respond to RM comparisons vs Shopee/Lazada alternatives. Include this.',
+  },
+  beginners_guide:{
+    name:"Beginner's Guide",
+    h2Pattern:'H2 sections = foundational concepts. E.g. "## What Is Everyday Carry?", "## Your First EDC Kit"',
+    introStyle:`Open with empathy — acknowledge this world can feel overwhelming. Position yourself as the friendly expert.`,
+    structure:'Intro → What It Is & Why It Matters → Core Concepts H2 sections → Getting Started (step-by-step) → Common Beginner Mistakes → Recommended Starting Point → Conclusion',
+    ctaStyle:'Give one clear "start here" action. Not a list of options — one specific thing.',
+    bonusTip:'Beginner guides have the highest evergreen traffic potential. Keep language simple.',
+  },
+  checklist:{
+    name:'Checklist',
+    h2Pattern:'H2 sections = categories of criteria. E.g. "## What to Check Before Buying", "## Red Flags to Avoid"',
+    introStyle:`Open with the cost of getting it wrong. Then promise the checklist as the solution.`,
+    structure:'Intro → Printable/Scannable Checklist (numbered list) → Why Each Point Matters (H2 sections) → Quick Reference Summary → Conclusion',
+    ctaStyle:`End with a confidence statement: "With this checklist, you will not overspend on the wrong product."`,
+    bonusTip:'The checklist numbered list near the top is the primary value — make it comprehensive.',
+  },
+  auto:{
+    name:'Auto-Detected',
+    h2Pattern:'Detect the best format from the keyword. Use listicle for "best X", how-to for "how to" keywords, X vs Y for "vs" keywords, review for single product names.',
+    introStyle:'Match the intro style to the detected format.',
+    structure:'Auto-detect and apply the most appropriate structure for the keyword.',
+    ctaStyle:'Match CTA to detected format.',
+    bonusTip:'',
+  },
+};
+
+// ─── REGIONS ─────────────────────────────────────────────────
+// ─── INIT ────────────────────────────────────────────────────
+populateRegions();loadSettings();updateStatus();updateBadge();
+</script>
+</body>
+</html>

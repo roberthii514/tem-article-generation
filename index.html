@@ -218,10 +218,13 @@ textarea{resize:vertical;line-height:1.65}
         <div class="fr">
           <div class="fg"><label>Content Pillar</label>
             <select id="wPillar">
-              <option value="edc">Investment-Grade Gift & EDC</option>
-              <option value="occasions">Malaysian Gentleman's Occasion Guide</option>
-              <option value="aesthetic">Modern Organic Home & Office</option>
-              <option value="maintenance">Technical Hobbyist & Maintenance</option>
+              <option value="dress">Dress Sharp — Clothing & Style</option>
+              <option value="carry">Carry Well — Bags, Watches & EDC</option>
+              <option value="grooming">Look After Yourself — Grooming & Fragrance</option>
+              <option value="space">Your Space — Home Office & Living</option>
+              <option value="gifts">Gift With Intention — Occasions & Gifting</option>
+              <option value="value">Spend Smart — Value, Deals & Where to Buy</option>
+              <option value="maintenance">The Maintenance Manual — Care & Upkeep</option>
             </select>
           </div>
           <div class="fg"><label>Target Region</label><select id="wRegion"></select></div>
@@ -313,25 +316,40 @@ textarea{resize:vertical;line-height:1.65}
       <div class="card">
         <div class="card-title">Select Pillar</div>
         <div class="pillar-grid">
-          <div class="pc" onclick="selPillar(this,'edc')">
-            <div class="pc-name">Investment-Grade Gift & EDC</div>
-            <div class="pc-desc">Pocket tools, leather goods, mechanical watches, brass accessories — high-margin items built to last and hold value</div>
-            <div class="pc-pat">is [product] worth it? resale & durability</div>
+          <div class="pc" onclick="selPillar(this,'dress')">
+            <div class="pc-name">Dress Sharp</div>
+            <div class="pc-desc">Clothing, shoes, fits & fabrics for Malaysian men — suits, casual wear, what to wear in KL heat, building a wardrobe on a budget</div>
+            <div class="pc-pat">how to dress for [occasion] in malaysia</div>
           </div>
-          <div class="pc" onclick="selPillar(this,'occasions')">
-            <div class="pc-name">Malaysian Occasion Guide</div>
-            <div class="pc-desc">Hyper-local gift guides for every Malaysian occasion (Raya, CNY, Deepavali, weddings), every budget tier, every relationship</div>
-            <div class="pc-pat">best [occasion] ideas in [city], under RM[X]</div>
+          <div class="pc" onclick="selPillar(this,'carry')">
+            <div class="pc-name">Carry Well</div>
+            <div class="pc-desc">Bags, wallets, watches, EDC tools, belts, sunglasses — things a man carries that signal who he is without saying a word</div>
+            <div class="pc-pat">best [accessory] for men malaysia under RM[X]</div>
           </div>
-          <div class="pc" onclick="selPillar(this,'aesthetic')">
-            <div class="pc-name">Modern Organic Home & Office</div>
-            <div class="pc-desc">Wood & brass desk setups, Dark Academia shelf styling, Shopee/Lazada finds, budget home office guides for Malaysian apartments</div>
-            <div class="pc-pat">[aesthetic] look with [budget] malaysia</div>
+          <div class="pc" onclick="selPillar(this,'grooming')">
+            <div class="pc-name">Look After Yourself</div>
+            <div class="pc-desc">Grooming, skincare, fragrance, haircuts — looking after yourself is not vanity, it is self-respect. Malaysian climate context throughout.</div>
+            <div class="pc-pat">best [grooming product] for men malaysia</div>
+          </div>
+          <div class="pc" onclick="selPillar(this,'space')">
+            <div class="pc-name">Your Space</div>
+            <div class="pc-desc">Home office setups, desk accessories, shelf styling, apartment living in Malaysia — the Modern Organic and Dark Academia aesthetic on a Malaysian budget</div>
+            <div class="pc-pat">[aesthetic] desk setup under RM[X] malaysia</div>
+          </div>
+          <div class="pc" onclick="selPillar(this,'gifts')">
+            <div class="pc-name">Gift With Intention</div>
+            <div class="pc-desc">Gift guides for every Malaysian occasion (Raya, CNY, Deepavali, weddings, birthdays) and every relationship — boss, father, groomsmen, partner</div>
+            <div class="pc-pat">best gifts for [relationship] under RM[X] malaysia</div>
+          </div>
+          <div class="pc" onclick="selPillar(this,'value')">
+            <div class="pc-name">Spend Smart</div>
+            <div class="pc-desc">Cost breakdowns, RM value comparisons, Shopee vs quality, where to buy in Malaysia — helping Malaysian men spend money with intention</div>
+            <div class="pc-pat">is [product] worth it in malaysia? rm[X] breakdown</div>
           </div>
           <div class="pc" onclick="selPillar(this,'maintenance')">
-            <div class="pc-name">Technical Hobbyist & Maintenance</div>
-            <div class="pc-desc">Step-by-step care guides: mechanical watches, leather wallets, pocket knives, brass items — precision meets everyday life</div>
-            <div class="pc-pat">everyday man's guide to maintaining [object]</div>
+            <div class="pc-name">The Maintenance Manual</div>
+            <div class="pc-desc">Care guides for clothing, shoes, leather goods, watches, grooming tools — everything a man owns, maintained properly in Malaysian humidity</div>
+            <div class="pc-pat">how to care for [item] in malaysia</div>
           </div>
         </div>
         <div class="fr">
@@ -522,33 +540,54 @@ let selectedStratPillar='';
 
 // ─── PILLARS ─────────────────────────────────────────────────
 const PILLARS={
-  edc:{
-    name:'Investment-Grade Gift & EDC',
-    cat:'EDC & Investment Gear',
-    signal:['pocket','knife','wallet','watch','edc','brass','leather','tool','carry','flashlight','pen','multitool','bag'],
-    kwHint:'Focus on high-end pocket tools, leather goods, mechanical watches, everyday carry items, gift-worthy accessories. RM price brackets (RM150–RM800). Malaysian availability (Shopee, Lazada, local stores). Mix: "is X worth it", "best X under RM[Y]", "X vs Y comparison", "X review malaysia".',
-    artHint:'Include: resale value angle, cost-per-use logic, Malaysian availability, care tips. RM price ranges only. First-person ownership experience.',
+  dress:{
+    name:'Dress Sharp',
+    cat:'Clothing & Style',
+    signal:['shirt','suit','trousers','pants','shoes','boots','jacket','outfit','wear','dress','fabric','linen','cotton','formal','casual','wardrobe','fit','tailored','collar','sleeve'],
+    kwHint:`Clothing and style for Malaysian men. Topics: suits for Malaysian office culture, what to wear in KL heat and humidity, linen and breathable fabrics, building a capsule wardrobe on Malaysian salary, dress shoes vs sneakers for formal occasions, batik shirts, baju melayu styling, smart casual for Malaysian professionals. Mix: "how to dress for [occasion] malaysia", "best [clothing item] for malaysian weather", "types of [clothing] explained", "X vs Y fabric comparison".`,
+    artHint:`Malaysian climate is the lens for everything. Humidity, heat, indoor air-conditioning swings. What works in London does not always work in KL. Reference local tailors, local brands (Padini, Benjamin Barker), and where to shop (Pavilion, Mid Valley, Jalan TAR, online). RM pricing throughout. First-person perspective from someone who has worn this.`,
   },
-  occasions:{
-    name:"Malaysian Gentleman's Occasion Guide",
-    cat:'Occasion & Gift Guides',
-    signal:['gift','occasion','anniversary','birthday','wedding','groomsmen','raya','hari raya','deepavali','chinese new year','cny','father','boss','colleague','engagement','bridesmaid'],
-    kwHint:'Focus on: gifts for Malaysian occasions (Hari Raya, CNY, Deepavali, birthdays, weddings), specific male relationships (boss, father-in-law, brother, groomsmen), budget tiers (under RM100, RM100–300, RM300+), hyper-local city guides (KL, Penang, JB).',
-    artHint:'Include: Malaysian cultural gifting context, etiquette by occasion, RM budget tiers, where to buy in Malaysia (Shopee, Lazada, local stores, malls). Time-sensitive info (e.g. Raya dates) needs qualifier "as of writing".',
+  carry:{
+    name:'Carry Well',
+    cat:'Bags, Watches & EDC',
+    signal:['wallet','bag','watch','edc','carry','briefcase','backpack','belt','sunglasses','ring','bracelet','cufflinks','tie','pocket square','accessory','lanyard','cardholder','tote','messenger'],
+    kwHint:`Accessories and everyday carry for Malaysian men. Topics: best wallets for Malaysian men, laptop bags for KL commute, watches under RM500/RM1000/RM2000, EDC essentials for office workers, sunglasses for Malaysian UV, leather bags that survive KL humidity, men's jewellery guide. Mix: "best [accessory] under RM[X] malaysia", "is [watch brand] worth it malaysia", "[bag type] for daily use KL", "what every Malaysian man should carry".`,
+    artHint:`Practical Malaysian context: TnG card, MyKad, receipts — what actually goes in a Malaysian man's wallet. KL commute bag requirements (laptop, bento, gym gear). UV protection for sunglasses in Malaysian sun. Humidity effects on leather. Where to buy: Shopee, Lazada, Pavilion, Suria KLCC, brand boutiques.`,
   },
-  aesthetic:{
-    name:'Modern Organic Home & Office',
+  grooming:{
+    name:'Look After Yourself',
+    cat:'Grooming & Fragrance',
+    signal:['grooming','skincare','fragrance','cologne','perfume','beard','shave','hair','haircut','barber','moisturiser','sunscreen','face wash','toner','serum','deodorant','styling','pomade'],
+    kwHint:`Grooming and personal care for Malaysian men. Topics: skincare routine for Malaysian humidity and heat, best sunscreen for Malaysian men, fragrance for hot weather, barbers in KL/Penang/JB, beard care in humid climate, men's haircut styles for Malaysian men, best face wash for oily skin in Malaysia, cologne that lasts in tropical heat. Mix: "best [product] for men malaysia", "skincare routine for [skin type] malaysia", "how to [grooming action] properly", "fragrances for malaysian weather".`,
+    artHint:`Malaysian climate context is essential here — oily skin, sweating, UV exposure, humidity all affect product performance. Halal certification matters to many readers — note where relevant. Local brands (Bio-Essence, Skin Food, local barber chains). Shopee/Guardian/Watsons availability. Honest product recommendations, not just popular ones.`,
+  },
+  space:{
+    name:'Your Space',
     cat:'Home & Office Setup',
-    signal:['desk','setup','aesthetic','workspace','shelf','decor','office','home','wood','brass','minimal','dark academia','organic','organiser','wfh'],
-    kwHint:'Focus on: Modern Organic and Dark Academia desk setups, wood & brass accessories, Shopee/Lazada finds for home offices, shelf styling guides, budget setup guides in RM, KL apartment/condo-friendly setups.',
-    artHint:'Include: Shopee/Lazada product category references, RM budget breakdowns, Malaysian apartment constraints, step-by-step styling guides. Reference real platforms, not invented store names.',
+    signal:['desk','setup','workspace','shelf','decor','office','home','wood','brass','minimal','dark academia','organic','organiser','wfh','apartment','condo','study','room','aesthetic','furniture'],
+    kwHint:`Home and workspace for Malaysian men. Topics: desk setups for Malaysian apartments and condos, WFH setup on RM budget, Modern Organic aesthetic with Shopee/Lazada finds, Dark Academia shelf styling, best monitor stands and desk accessories, how to style a rental apartment in Malaysia, budget home office upgrades. Mix: "desk setup under RM[X] malaysia", "how to achieve [aesthetic] look malaysia", "best [furniture/accessory] on shopee malaysia", "wfh setup for small malaysian apartment".`,
+    artHint:`Malaysian apartment/condo constraints: small space, no drilling in rental units, HOA restrictions. Budget always in RM. Shopee and Lazada product references. Real places to shop: IKEA Malaysia, Mr DIY, local furniture shops. Malaysian humidity and its effects on wood furniture. First-person "I set this up in my condo in PJ" approach.`,
+  },
+  gifts:{
+    name:'Gift With Intention',
+    cat:'Occasion & Gift Guides',
+    signal:['gift','occasion','anniversary','birthday','wedding','groomsmen','raya','hari raya','deepavali','chinese new year','cny','father','boss','colleague','engagement','present','hamper'],
+    kwHint:`Gift guides for Malaysian men and occasions. Topics: Hari Raya gifts for men, CNY hampers for male colleagues, gifts for Malaysian fathers, groomsmen gifts on a budget, birthday gifts for the man who has everything, wedding gifts for Malaysian couples, gifts for boss (not awkward), Deepavali gifts. Mix: "best gifts for [relationship] under RM[X]", "what to buy [person] for [occasion] malaysia", "gift guide for [occasion] malaysia [year-free]", "unique gifts for malaysian men".`,
+    artHint:`Malaysian cultural context is everything here: gifting etiquette differs by race and occasion. Raya, CNY, Deepavali, weddings all have different expectations. Budget tiers in RM (under RM50, RM50–150, RM150–300, RM300+). Where to buy: Shopee, specific malls, local artisans. Add a note: verify stock and lead times especially before festive periods.`,
+  },
+  value:{
+    name:'Spend Smart',
+    cat:'Smart Spending & Value',
+    signal:['worth','value','budget','cost','price','spend','rm','ringgit','cheap','affordable','review','comparison','save','deal','shopee','lazada','investment','quality','expensive'],
+    kwHint:`Smart spending and value for Malaysian men. Topics: is [product] worth it in Malaysia?, Shopee vs quality comparison, cost-per-use breakdowns, best budget alternatives to premium products, where to buy [product] cheapest in Malaysia, price comparison between platforms, when to splurge vs save as a Malaysian man. Mix: "is [product] worth the price malaysia", "best budget [product] malaysia", "[expensive brand] vs [affordable brand] malaysia", "how much should you spend on [item] malaysia".`,
+    artHint:`Always include: RM price range (not exact prices), Shopee/Lazada as the budget baseline, where to find it in Malaysia (online vs physical). Cost-per-use math is powerful here — a RM300 item used daily for 5 years costs less per day than a RM50 item replaced yearly. Be honest about when cheap is good enough and when it is not.`,
   },
   maintenance:{
-    name:'Technical Hobbyist & Maintenance',
+    name:'The Maintenance Manual',
     cat:'Care & Maintenance',
-    signal:['clean','maintain','care','sharpen','oil','condition','restore','polish','mechanical','watch','knife','boot','bag','leather care','brass','rust','strop'],
-    kwHint:'Focus on: step-by-step care guides for everyday objects (mechanical watches, leather wallets, pocket knives, leather boots, bags, brass items). Malaysian humidity/climate context. Tools needed with local availability and RM cost.',
-    artHint:'Include: tools required with RM cost, numbered step-by-step process, common mistakes section, maintenance frequency table, Malaysian humidity angle. First-person experience with the specific object.',
+    signal:['clean','maintain','care','sharpen','oil','condition','restore','polish','mechanical','wash','iron','press','fold','store','leather care','rust','strop','brush','wax'],
+    kwHint:`Care and maintenance guides for things Malaysian men own. Topics: how to care for leather in humid Malaysian weather, washing dress shirts properly, ironing linen without ruining it, maintaining a mechanical watch, sharpening a pocket knife, conditioning leather shoes, cleaning brass accessories, storing suits in Malaysian heat, preventing rust on tools. Mix: "how to care for [item] malaysia", "how to clean [item] properly", "maintaining [item] in humid climate", "how often to [maintenance action] [item]".`,
+    artHint:`Malaysian humidity and heat are the constant enemy of quality goods. Every guide should address: what humidity does to this item, how Malaysian climate affects the maintenance frequency, what products are available locally (Guardian, Watsons, hardware stores, Shopee). Step-by-step numbered process. Tools needed with RM costs. Common mistakes Malaysian men make with this item.`,
   },
 };
 
@@ -616,7 +655,7 @@ WRITING RULES (non-negotiable):
 - No invented Malaysian business names — use real platforms (Shopee, Lazada, Pavilion, Mid Valley, Jalan Tar, local artisans) or say "a reputable local retailer"
 - End every article with:
   META: [150–160 char meta description including primary keyword]
-  SLUG: [evergreen-lowercase-hyphens-no-years]`;
+  SLUG: [2-4 core keywords only, max 5 words, e.g. best-leather-wallets-malaysia not the-complete-guide-to-finding-the-best-leather-wallets-in-malaysia]`;
 }
 
 async function claude(prompt,sys,maxTok=4000){
@@ -694,8 +733,21 @@ async function genTitles(){
     const out=await claude(`Generate 5 SEO title options for theeveryday.men.
 Keyword: "${S.kw}" | Pillar: ${PILLARS[pillar].name}
 
-Return ONLY a JSON array of 5 objects: [{"title":"...","chars":58,"reason":"one-line reason"}]
-Rules: include keyword naturally · 50–65 chars · mix formats (list, how-to, guide, X vs Y, question) · Malaysian context where natural · no year · no clickbait.`);
+Return ONLY a JSON array of 5 objects: [{"title":"...","chars":52,"reason":"one-line reason","slug":"primary-keyword-slug"}]
+
+TITLE RULES:
+- 40–60 characters maximum — shorter is better
+- Include the primary keyword naturally near the front
+- Mix formats: list ("7 Best..."), how-to ("How to..."), guide ("The [X] Guide"), question ("Which [X]?"), direct statement
+- NO year in title
+- NO colons followed by long subtitles (avoid "The Complete Guide to X: Everything You Need to Know")
+- Malaysian context where relevant but do not force it into the title
+- Titles should read naturally, not like SEO spam
+
+SLUG RULES (separate from title):
+- The slug is NOT the title converted to hyphens
+- Slug = the 2–4 core keywords only: "best-leather-wallets-malaysia" not "7-best-leather-wallets-for-malaysian-men-who-value-quality"
+- All lowercase, hyphens only, no years, max 5 words`);
     renderTitles(safeJSON(out));
     show('s3');
   }catch(e){toast('Error: '+e.message,5000)}
@@ -730,7 +782,14 @@ const READER_MAP={
   planner:'a Malaysian man under pressure to get the occasion right — the stakes are real (a boss, a father-in-law, a wedding); give him specific, confident recommendations with real RM context',
 };
 
-const ART_SYS=`REMINDER — you are writing for theeveryday.men. Channel the voice of someone who genuinely knows this topic, has lived experience with it in Malaysia, and is giving a trusted friend the real answer — not the safe, hedged, generic answer. Elevate the reader. Be the expert in the room.`;
+const ART_SYS=`REMINDER — you are writing for theeveryday.men. Channel the voice of someone who genuinely knows this topic, has lived experience with it in Malaysia, and is giving a trusted friend the real answer — not the safe, hedged, generic answer. Elevate the reader. Be the expert in the room.
+
+IMAGE PLACEHOLDER RULES:
+- For LISTICLE articles: place ONE [IMAGE: description] placeholder per item/entry. If the list has 10 items, there are 10 image placeholders.
+- For HOW-TO articles: one [IMAGE: description] per major step.
+- For REVIEW articles: 3–5 image placeholders (main shot, detail shot, in-use shot, vs competitor).
+- For all other formats: 3–5 image placeholders placed at natural visual break points.
+- Every [IMAGE:] description must be specific enough to search for: "man wearing linen shirt Singapore heat" not just "shirt". "leather bifold wallet flat lay minimal" not just "wallet".`
 
 async function genArticle(){
   if(!S.title&&!S.kw)return toast('Complete steps 1–3 first');
@@ -776,12 +835,12 @@ STRUCTURAL REQUIREMENTS:
 - NO H1 in body (WordPress title is H1)
 - MINIMUM 5 H2 sections
 - MAXIMUM 3 sentences per paragraph
-- EXACTLY 3–4 [IMAGE: descriptive alt text] placeholders
+- IMAGE PLACEHOLDERS: For listicles, one per item (so a top-10 gets 10 images). For how-tos, one per step. For all others, 3–5 images. Every [IMAGE: description] must be specific and searchable.
 - AT LEAST 2 lists (bullet * or numbered 1.)
 - Prices as RM ranges (e.g. RM250–320), never exact
 - End with:
   META: [150–160 char meta description with primary keyword]
-  SLUG: [evergreen-lowercase-hyphens-no-years]`;
+  SLUG: [2-4 core keywords only, max 5 words, e.g. best-leather-wallets-malaysia not the-complete-guide-to-finding-the-best-leather-wallets-in-malaysia]`;
 
     let art=await claude(prompt,sys,5500);
     let score=scoreArt(art);
@@ -816,7 +875,7 @@ function scoreArt(text){
   const checks=[
     {label:'Word count 1000+',pass:words>=1000,warn:false},
     {label:'5+ H2 sections',pass:h2s>=5,warn:h2s>=3},
-    {label:'3–4 image placeholders',pass:imgs>=3&&imgs<=4,warn:imgs>0},
+    {label:'Image placeholders present',pass:imgs>=3,warn:imgs>0},
     {label:'2+ lists present',pass:lists>=2,warn:false},
     {label:'Short paragraphs',pass:longPara<3,warn:longPara<5},
     {label:'META description',pass:hasMeta,warn:false},
@@ -959,7 +1018,6 @@ async function fetchImage(alt, articleText, region){
 // Upload image URL to WordPress media library via proxy
 async function uploadImageToWP(imageUrl, altText){
   try{
-    // Fetch the image as blob via our proxy to avoid CORS
     const r=await fetch('/api/wp?path='+encodeURIComponent('/wp-json/tem/v1/upload')+'&imageUrl='+encodeURIComponent(imageUrl)+'&alt='+encodeURIComponent(altText),{
       method:'POST',
       headers:{
@@ -970,7 +1028,8 @@ async function uploadImageToWP(imageUrl, altText){
     });
     if(!r.ok)return null;
     const d=await r.json();
-    return d.id||null;
+    // Return full object with id so publishWP can use d.id
+    return (d.id)?d:null;
   }catch{return null}
 }
 
@@ -1015,13 +1074,25 @@ async function publishWP(art,titleOverride){
     // ── Fetch and upload featured image ─────────────────────
     toast('Uploading featured image...');
     let featuredMediaId=null;
-    // For featured image: prefer Pexels/Unsplash (not Maps) for a lifestyle/product shot
-    const featuredResult=await fetchPexels(title.split(' ').slice(0,4).join(' '))
-      .then(u=>u?{url:u}:null)
-      .catch(()=>null)
-      || await fetchUnsplash(title.split(' ').slice(0,4).join(' ')).then(u=>u?{url:u}:null).catch(()=>null);
-    if(featuredResult?.url){
-      featuredMediaId=await uploadImageToWP(featuredResult.url,title);
+    // Featured image — try multiple search queries for best result
+    const featuredQueries=[
+      title.split(/[:|–-]/)[0].trim().split(' ').slice(0,4).join(' '),
+      title.split(' ').slice(0,3).join(' '),
+      (document.getElementById('wPillar')?.value||'men lifestyle').replace(/[_-]/g,' '),
+    ];
+    let featuredUrl=null;
+    for(const fq of featuredQueries){
+      featuredUrl=await fetchPexels(fq).catch(()=>null)||await fetchUnsplash(fq).catch(()=>null);
+      if(featuredUrl)break;
+    }
+    if(featuredUrl){
+      const uploaded=await uploadImageToWP(featuredUrl,title);
+      // uploadImageToWP returns {id, url} or null
+      if(uploaded&&uploaded.id){
+        featuredMediaId=uploaded.id;
+      } else if(typeof uploaded==='number'){
+        featuredMediaId=uploaded;
+      }
     }
 
     // ── Get/create category ─────────────────────────────────
@@ -1378,7 +1449,7 @@ ${fmt.imageNote?'- Image [IMAGE:] descriptions: '+fmt.imageNote:''}
 
 REGIONAL: ${regionNote}
 
-Must have: 5+ H2 sections, 3–4 [IMAGE: ...] placeholders, 2+ lists, max 3 sentences/paragraph, end with META: and SLUG:`,sys,5500);
+Must have: 5+ H2 sections, IMAGE PLACEHOLDERS (one per listicle item, or 3-5 for other formats — must be specific searchable descriptions), 2+ lists, max 3 sentences/paragraph, end with META: (150-160 chars) and SLUG: (2-4 core keywords only, max 5 words, e.g. leather-wallets-malaysia)`,sys,5500);
 }
 
 // ─── AUTHORITY PLANNER ───────────────────────────────────────

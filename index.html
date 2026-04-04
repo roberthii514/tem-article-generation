@@ -762,16 +762,32 @@ WRITING RULES (non-negotiable):
   SLUG: [2-4 core keywords only, max 5 words, e.g. best-leather-wallets-malaysia not the-complete-guide-to-finding-the-best-leather-wallets-in-malaysia]`;
 }
 
-async function claude(prompt,sys,maxTok=4000){
+async function claude(prompt,sys,maxTok=4000,retries=3){
   const key=gk('tem_key');
   if(!key)throw new Error('No API key — configure in Settings.');
-  const r=await fetch('https://api.anthropic.com/v1/messages',{
-    method:'POST',
-    headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTok,system:sys||defaultSys(),messages:[{role:'user',content:prompt}]}),
-  });
-  if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'API error')}
-  return (await r.json()).content[0].text;
+  for(let attempt=0;attempt<retries;attempt++){
+    try{
+      const r=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTok,system:sys||defaultSys(),messages:[{role:'user',content:prompt}]}),
+      });
+      if(r.status===529||r.status===503||r.status===429){
+        // Overloaded — wait and retry
+        const wait=Math.pow(2,attempt)*3000; // 3s, 6s, 12s
+        toast(`API busy — retrying in ${wait/1000}s... (attempt ${attempt+1}/${retries})`);
+        await new Promise(res=>setTimeout(res,wait));
+        continue;
+      }
+      if(!r.ok){const e=await r.json();throw new Error(e.error?.message||'API error '+r.status)}
+      return (await r.json()).content[0].text;
+    }catch(err){
+      if(attempt===retries-1)throw err;
+      // Network error — wait and retry
+      await new Promise(res=>setTimeout(res,2000));
+    }
+  }
+  throw new Error('API unavailable after retries — please try again in a moment');
 }
 
 // ─── JSON HELPER ─────────────────────────────────────────────
@@ -1943,23 +1959,36 @@ async function extractTitlesFromUrls(urls, siteName){
 
   if(!slugs.length)return [];
 
-  const prompt=`You are analysing article slugs from the website "${siteName}" to understand what topics they have covered.
+  // Process in chunks of 80 slugs to avoid overload
+  const chunkSize=80;
+  const results=[];
+  for(let i=0;i<Math.min(slugs.length,240);i+=chunkSize){
+    const chunk=slugs.slice(i,i+chunkSize);
+    const prompt=`Analyse these article slugs from "${siteName}" and return unique topics.
 
-Here are up to 300 article slugs (cleaned from URLs):
-${slugs.slice(0,300).join('\n')}
+Slugs:
+${chunk.join('\n')}
 
-Return a JSON array of objects — one per unique TOPIC (not per slug — deduplicate very similar topics):
-[{"title":"Clean readable article title inferred from slug","category":"food|lifestyle|shopping|grooming|style|home|automotive|travel|health|gifts|finance|maintenance|other","intent":"listicle|review|guide|local|comparison|howto"}]
+Return a JSON array — one object per unique topic (deduplicate very similar ones):
+[{"title":"Clean article title from slug","category":"food|lifestyle|shopping|grooming|style|home|automotive|travel|health|gifts|finance|maintenance|other","intent":"listicle|review|guide|local|comparison|howto"}]
 
-Rules:
-- Infer a clean, readable title from each slug
-- Group very similar slugs into one topic (e.g. "best-cafes-kl-2022" and "best-cafes-kuala-lumpur" = one topic: "Best Cafes in Kuala Lumpur")
-- Skip pure admin/archive/about/contact slugs
-- Return max 200 unique topics
-- Return ONLY the JSON array`;
-
-  const raw=await claude(prompt);
-  return safeJSON(raw);
+Rules: infer readable titles · group similar slugs · skip admin/about/contact · return ONLY JSON array`;
+    try{
+      const raw=await claude(prompt,'',2000);
+      const chunk_results=safeJSON(raw);
+      if(Array.isArray(chunk_results))results.push(...chunk_results);
+      await new Promise(r=>setTimeout(r,1000)); // rate limit pause
+    }catch(e){
+      console.warn('Slug chunk failed:',e.message);
+    }
+  }
+  // Deduplicate by title
+  const seen=new Set();
+  return results.filter(r=>{
+    const k=r.title?.toLowerCase().slice(0,30);
+    if(seen.has(k))return false;
+    seen.add(k);return true;
+  });
 }
 
 // ── Main analysis flow ────────────────────────────────────
@@ -2056,54 +2085,88 @@ async function generateSchedule(){
   const apd=parseInt(document.getElementById('ciApd').value)||3;
   const days=parseInt(document.getElementById('ciDays').value)||90;
   const style=document.getElementById('ciStyle').value;
-  const total=Math.min(apd*days, allArticles.length*2); // can generate up to 2x competitor articles
+  const total=Math.min(apd*days,300);
+  const status=document.getElementById('analyseStatus');
+  const BATCH=25; // articles per API call — keeps prompts small
+
+  const styleGuide=style==='mix'
+    ?'Use local_guide/listicle for food, automotive, local topics. Use howto/review/buyers_guide for style, grooming, home, maintenance.'
+    :style==='local'
+    ?'Ground every article in Malaysian specifics: city names, RM prices, local brands.'
+    :'Full RMRS editorial voice: authoritative, opinionated, first-person.';
+
+  const pillars=['dress','carry','grooming','space','gifts','value','maintenance'];
+  const pool=[...allArticles].sort(()=>Math.random()-0.5);
+  const titlesPerBatch=Math.max(30,Math.ceil(pool.length/Math.ceil(total/BATCH)));
 
   ld('lSched',true);
-  document.getElementById('analyseStatus').textContent=`Generating ${total}-article schedule...`;
+  CI.schedule=[];
+  let dayCounter=1;
+  let batchNum=0;
 
-  try{
-    const allTitles=allArticles.map(a=>`[${a.category}|${a.intent}] ${a.title}`).join('\n');
-    const prompt=`You are the editor-in-chief of theeveryday.men — a Malaysian men's lifestyle blog.
-You have analysed the following competitor articles (from ${CI.competitors.map(c=>c.name).join(', ')}):
+  while(CI.schedule.length<total){
+    const remaining=total-CI.schedule.length;
+    const thisCount=Math.min(BATCH,remaining);
+    const offset=batchNum*titlesPerBatch;
+    const sourceTitles=pool.slice(offset,offset+titlesPerBatch)
+      .map(a=>`[${a.category}|${a.intent}] ${a.title}`)
+      .join('\n')||pool.slice(0,titlesPerBatch).map(a=>`[${a.category}|${a.intent}] ${a.title}`).join('\n');
 
-${allTitles.slice(0,8000)}
+    status.textContent=`Planning articles ${CI.schedule.length+1}–${CI.schedule.length+thisCount} of ${total}...`;
 
-Generate a ${days}-day publishing schedule of ${total} articles for theeveryday.men.
-Each article must be a TEM-original version of a competitor topic: same intent, but:
-- Written for Malaysian men aged 27–42 (not general audience)
-- RMRS voice: authoritative, opinionated, no filler
-- Malaysian context: RM pricing, local brands, local places
-- Style guideline: ${style==='mix'?'Use listicle/local format for food/automotive/local topics. Use editorial/educational format for style/grooming/lifestyle topics.':style==='local'?'All articles focus on Malaysian specifics — locations, brands, RM prices.':'Every article gets the full RMRS editorial voice with Malaysian context.'}
+    const pillarHint=pillars[batchNum%pillars.length];
+    const alreadyUsed=CI.schedule.slice(-8).map(i=>i.title).join(' | ')||'none';
 
-Return ONLY a JSON array of ${total} objects:
-[{
-  "day": 1,
-  "title": "TEM article title (40–60 chars, no year)",
-  "pillar": "dress|carry|grooming|space|gifts|value|maintenance",
-  "format": "listicle|howto|review|xvsy|buyers_guide|local_guide|cost_breakdown|beginners_guide",
-  "angle": "one sentence: the unique TEM angle on this topic",
-  "kw": "2–4 word primary keyword slug"
-}]
+    const prompt=`You are editor-in-chief of theeveryday.men — Malaysian men's lifestyle blog, men 27–42.
 
-Rules:
-- Spread articles evenly across all 7 pillars
-- Mix formats — no more than 30% listicles
-- Day 1–${Math.min(30,days)}: easiest/highest-traffic topics first
-- No duplicate topics
-- Titles must be specific and compelling, not generic`;
+Competitor articles to inspire from:
+${sourceTitles}
 
-    const raw=await claude(prompt,'',6000);
-    CI.schedule=safeJSON(raw);
-    // Mark all as active (not skipped) by default
-    CI.schedule=CI.schedule.map(item=>({...item,skip:false,editing:false}));
-    renderSchedule();
-    document.getElementById('ci3').style.display='block';
+Create EXACTLY ${thisCount} TEM-original articles starting at day ${dayCounter}.
+- TEM version of competitor topic: same intent, Malaysian context, better quality
+- ${styleGuide}
+- Favour "${pillarHint}" pillar this batch; use all 7 pillars overall
+- Avoid duplicating: ${alreadyUsed}
+- Titles: 40–60 chars, no year, specific and compelling
+
+Return ONLY a JSON array of exactly ${thisCount} objects:
+[{"day":${dayCounter},"title":"...","pillar":"dress|carry|grooming|space|gifts|value|maintenance","format":"listicle|howto|review|xvsy|buyers_guide|local_guide|cost_breakdown|beginners_guide","angle":"one sentence TEM angle","kw":"keyword-slug"}]`;
+
+    try{
+      const raw=await claude(prompt,'',2500);
+      const batch=safeJSON(raw);
+      if(Array.isArray(batch)&&batch.length){
+        batch.forEach((item,i)=>{
+          CI.schedule.push({...item,day:dayCounter+i,skip:false,editing:false});
+        });
+        dayCounter+=batch.length;
+        renderSchedule();
+        document.getElementById('ci3').style.display='block';
+      }
+    }catch(e){
+      console.warn('Batch',batchNum,'error:',e.message);
+      if(e.message.includes('overload')||e.message.includes('529')){
+        status.textContent='API busy — waiting 10s before retrying...';
+        await new Promise(r=>setTimeout(r,10000));
+        continue; // retry same batch
+      }
+    }
+
+    batchNum++;
+    if(CI.schedule.length<total&&batchNum>0){
+      await new Promise(r=>setTimeout(r,1500));
+    }
+    if(batchNum>50)break; // safety exit
+  }
+
+  if(CI.schedule.length>0){
+    status.textContent=`Done — ${CI.schedule.length} articles planned across ${days} days`;
     document.getElementById('ci3').scrollIntoView({behavior:'smooth'});
-  }catch(e){
-    toast('Schedule generation failed: '+e.message,5000);
+  } else {
+    toast('Schedule generation failed — API may be busy, try again in a moment',5000);
+    status.textContent='';
   }
   ld('lSched',false);
-  document.getElementById('analyseStatus').textContent='';
 }
 
 // ── Schedule rendering ────────────────────────────────────

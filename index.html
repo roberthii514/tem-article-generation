@@ -178,6 +178,17 @@ textarea{resize:vertical;line-height:1.65}
 .key-row{display:flex;gap:7px;align-items:flex-end}
 .key-row .fg{flex:1;margin-bottom:0}
 
+.sched-item{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;background:var(--white);border:1px solid var(--border);border-radius:4px;margin-bottom:5px}
+.sched-item .si-day{font-family:'DM Mono',monospace;font-size:9px;background:var(--charcoal);color:var(--faint);padding:2px 7px;border-radius:2px;flex-shrink:0;margin-top:2px;white-space:nowrap}
+.sched-item .si-title{flex:1;font-size:12.5px;font-weight:500}
+.sched-item .si-meta{font-family:'DM Mono',monospace;font-size:9px;color:var(--mid);margin-top:2px}
+.sched-item input[type=text]{padding:4px 8px;font-size:12px;height:auto}
+.sched-item .si-skip{opacity:.4}
+.sched-stat{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;background:var(--card);border:1px solid var(--border);border-radius:4px;font-family:'DM Mono',monospace;font-size:11px;color:var(--mid)}
+.sched-stat strong{color:var(--gold);font-size:14px}
+.comp-card{background:var(--white);border:1px solid var(--border);border-radius:5px;padding:14px 16px;margin-bottom:10px}
+.comp-card .cc-name{font-family:'Cormorant Garamond',serif;font-size:14px;font-weight:600;margin-bottom:3px}
+.comp-card .cc-count{font-family:'DM Mono',monospace;font-size:10px;color:var(--mid)}
 #toast{position:fixed;bottom:22px;right:22px;background:var(--charcoal);color:var(--paper);padding:10px 17px;border-radius:5px;font-size:12.5px;border-left:3px solid var(--gold);display:none;z-index:999;max-width:310px;box-shadow:0 4px 22px rgba(0,0,0,.35);animation:slideUp .18s ease}
 @keyframes slideUp{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
 
@@ -201,6 +212,7 @@ textarea{resize:vertical;line-height:1.65}
     <div class="sb-item" data-panel="strategy" onclick="nav(this)"><span class="sb-icon">🗺️</span>Content Strategy</div>
     <div class="sb-item" data-panel="batch" onclick="nav(this)"><span class="sb-icon">⚡</span>Batch Queue<span class="sb-badge" id="bBadge" style="display:none">0</span></div>
     <div class="sb-item" data-panel="authority" onclick="nav(this)"><span class="sb-icon">🏛️</span>Authority Planner</div>
+    <div class="sb-item" data-panel="intelligence" onclick="nav(this)"><span class="sb-icon">🧠</span>Content Intel<span class="sb-badge" id="iBadge" style="display:none">0</span></div>
     <div class="sb-label">Records</div>
     <div class="sb-item" data-panel="history" onclick="nav(this)"><span class="sb-icon">🗂️</span>History<span class="sb-badge" id="hBadge" style="display:none">0</span></div>
     <div class="sb-label">Config</div>
@@ -401,6 +413,18 @@ textarea{resize:vertical;line-height:1.65}
             <div class="fg"><label>Reader Type</label>
               <select id="bReader"><option value="buyer">Gift Buyer</option><option value="owner">Product Owner</option><option value="enthusiast">Enthusiast</option></select>
             </div>
+            <div class="fg"><label>Content Pillar</label>
+              <select id="bPillar">
+                <option value="auto">Auto-detect from keyword</option>
+                <option value="dress">Dress Sharp</option>
+                <option value="carry">Carry Well</option>
+                <option value="grooming">Look After Yourself</option>
+                <option value="space">Your Space</option>
+                <option value="gifts">Gift With Intention</option>
+                <option value="value">Spend Smart</option>
+                <option value="maintenance">The Maintenance Manual</option>
+              </select>
+            </div>
             <div class="fg"><label>Length</label>
               <select id="bLen"><option value="long">Long (1800–2200w)</option><option value="medium">Medium (1000–1400w)</option></select>
             </div>
@@ -460,6 +484,86 @@ textarea{resize:vertical;line-height:1.65}
       </div>
     </div>
 
+
+
+    <!-- ═══ CONTENT INTELLIGENCE ═══ -->
+    <div id="panel-intelligence" class="panel">
+      <div class="ph">
+        <h1>Content Intelligence</h1>
+        <p>Analyse a competitor's full article library → generate a TEM publishing schedule → run automatically</p>
+      </div>
+
+      <!-- Step 1: Competitor Input -->
+      <div class="card" id="ci1">
+        <div class="card-title"><span class="step-chip">1</span>Add Competitor Sites</div>
+        <p style="font-size:12px;color:var(--mid);margin-bottom:10px">Paste the homepage URL of any WordPress site. The tool finds their sitemap automatically and reads every article they have published.</p>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <input type="text" id="ciUrl" placeholder="e.g. https://myweekendplan.asia or https://www.realmenrealstyle.com" style="flex:1">
+          <button class="btn btn-s btn-sm" onclick="addCompetitor()">+ Add</button>
+        </div>
+        <div id="compList" style="margin-bottom:12px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-p" id="btnAnalyse" onclick="analyseCompetitors()"><span id="lAnalyse"></span>🔍 Analyse Sites</button>
+          <div id="analyseStatus" style="font-family:'DM Mono',monospace;font-size:11px;color:var(--mid)"></div>
+        </div>
+      </div>
+
+      <!-- Step 2: Schedule Config -->
+      <div class="card" id="ci2" style="display:none">
+        <div class="card-title"><span class="step-chip">2</span>Schedule Settings</div>
+        <div class="fr">
+          <div class="fg"><label>Articles Per Day</label>
+            <select id="ciApd">
+              <option value="1">1 article/day</option>
+              <option value="3" selected>3 articles/day</option>
+              <option value="5">5 articles/day</option>
+              <option value="7">7 articles/day</option>
+            </select>
+          </div>
+          <div class="fg"><label>Schedule Duration</label>
+            <select id="ciDays">
+              <option value="30">30 days</option>
+              <option value="60">60 days</option>
+              <option value="90" selected>90 days</option>
+            </select>
+          </div>
+        </div>
+        <div class="fr">
+          <div class="fg"><label>Article Style</label>
+            <select id="ciStyle">
+              <option value="mix">Mix — local guides for MWP topics, editorial for RMRS topics</option>
+              <option value="tem">Pure TEM — every article gets RMRS voice + Malaysian context</option>
+              <option value="local">Local-first — MWP style, all articles focus on Malaysian specifics</option>
+            </select>
+          </div>
+          <div class="fg"><label>Default Article Length</label>
+            <select id="ciLen">
+              <option value="long">Long (1800–2200w)</option>
+              <option value="medium">Medium (1000–1400w)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-p" id="btnGenSched" onclick="generateSchedule()"><span id="lSched"></span>📅 Generate Schedule</button>
+      </div>
+
+      <!-- Step 3: Review Schedule -->
+      <div id="ci3" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <div class="sched-stat">Total <strong id="schedTotal">0</strong></div>
+            <div class="sched-stat">Queued <strong id="schedQueued">0</strong></div>
+            <div class="sched-stat">Skipped <strong id="schedSkipped">0</strong></div>
+          </div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap">
+            <button class="btn btn-g btn-sm" onclick="schedSelectAll()">Select All</button>
+            <button class="btn btn-g btn-sm" onclick="schedSkipAll()">Skip All</button>
+            <button class="btn btn-s btn-sm" onclick="addSchedToBatch()">Add to Batch Queue →</button>
+            <button class="btn btn-p" onclick="runScheduleNow()">▶ Run Now (Write + Publish All)</button>
+          </div>
+        </div>
+        <div id="schedItems"></div>
+      </div>
+    </div>
 
     <!-- ═══ HISTORY ═══ -->
     <div id="panel-history" class="panel">
@@ -861,7 +965,8 @@ STRUCTURAL REQUIREMENTS:
     renderOutput(art,score);
     // Auto-publish as draft if WP is configured
     if(gk('tem_wp_url')&&gk('tem_wp_user')&&gk('tem_wp_pass')){
-      publishWP(art,title);
+      const curPillar=document.getElementById('wPillar')?.value||'';
+      publishWP(art,title,curPillar);
     }
   }catch(e){toast('Error: '+e.message,5000)}
   ld('lArt',false);
@@ -1075,7 +1180,7 @@ async function uploadImageToWP(imageUrl, altText){
   }
 }
 
-async function publishWP(art,titleOverride){
+async function publishWP(art,titleOverride,pillarKey){
   const rawUrl=gk('tem_wp_url'),wpUser=gk('tem_wp_user'),wpPass=gk('tem_wp_pass');
   if(!rawUrl||!wpUser||!wpPass){toast('Configure WordPress credentials in Settings');return null}
   const article=art||S.article;
@@ -1085,15 +1190,21 @@ async function publishWP(art,titleOverride){
   if(!isAutoPublish)ld('lPub',true);
   try{
     // ── Extract META and SLUG before stripping ──────────────
-    const metaM=article.match(/META:\s*(.+)/);
-    const slugM=article.match(/SLUG:\s*(.+)/);
+    const metaM=article.match(/^\s*META:\s*(.+)/im);
+    const slugM=article.match(/^\s*SLUG:\s*(.+)/im);
     const excerpt=metaM?metaM[1].trim():'';
     const slug=slugM?slugM[1].trim().toLowerCase().replace(/[^a-z0-9]+/g,'-'):'';
 
     // ── Strip META/SLUG lines from article body ─────────────
+    // Use case-insensitive, multiline, and handle leading whitespace/dashes
     const cleanArticle=article
-      .replace(/^META:.*$/m,'')
-      .replace(/^SLUG:.*$/m,'')
+      .replace(/^\s*[-—]*\s*META:\s*.+$/gim,'')
+      .replace(/^\s*[-—]*\s*SLUG:\s*.+$/gim,'')
+      // Also strip any "---" separator lines near the end (Claude sometimes adds these)
+      .replace(/\n\s*---+\s*\n\s*$/,'')
+      // Strip any orphaned META/SLUG keywords without values
+      .replace(/^\s*META:\s*$/gim,'')
+      .replace(/^\s*SLUG:\s*$/gim,'')
       .replace(/\n{3,}/g,'\n\n')
       .trim();
 
@@ -1129,21 +1240,21 @@ async function publishWP(art,titleOverride){
       if(featuredUrl)break;
     }
     if(featuredUrl){
-      toast('Uploading featured image...');
-      const uploaded=await uploadImageToWP(featuredUrl, title);
-      if(uploaded){
-        // WP returns {id, url} from our proxy after upload
-        if(uploaded.id){
-          featuredMediaId=parseInt(uploaded.id,10)||uploaded.id;
+      try{
+        const uploaded=await uploadImageToWP(featuredUrl, title);
+        if(uploaded&&uploaded.id){
+          featuredMediaId=parseInt(String(uploaded.id),10);
+          if(isNaN(featuredMediaId))featuredMediaId=null;
         }
+      }catch(fe){
+        console.warn('Featured upload exception:',fe.message);
       }
-    }
-    if(!featuredMediaId){
-      toast('Featured image upload failed — check Pexels/Unsplash key in Settings');
     }
 
     // ── Get/create category ─────────────────────────────────
-    const catName=PILLARS[detectPillar(article)]?.cat||'The Everyday Men';
+    // Use explicit pillarKey if provided, otherwise detect from content
+    const resolvedPillar=pillarKey&&PILLARS[pillarKey]?pillarKey:detectPillar(article);
+    const catName=PILLARS[resolvedPillar]?.cat||'The Everyday Men';
     const catId=await getOrCreateCat(catName);
 
     // ── Create the post ─────────────────────────────────────
@@ -1170,7 +1281,7 @@ async function publishWP(art,titleOverride){
 }
 
 function detectPillar(text){
-  const t=text.toLowerCase();let best='edc',bestN=0;
+  const t=text.toLowerCase();let best='carry',bestN=0;
   for(const[k,p]of Object.entries(PILLARS)){const n=p.signal.filter(s=>t.includes(s)).length;if(n>bestN){bestN=n;best=k}}
   return best;
 }
@@ -1351,7 +1462,10 @@ function addIdeasToBatch(){
   let n=0;
   checked.forEach(c=>{
     const t=c.dataset.title;
-    if(!S.queue.find(i=>i.kw===t)){S.queue.push({kw:t,kd:'',status:'pending',article:null});n++}
+    if(!S.queue.find(i=>i.kw===t)){
+      S.queue.push({kw:t,kd:'',status:'pending',article:null,pillar:selectedStratPillar||''});
+      n++;
+    }
   });
   updateQueueUI();updateBadge();
   toast(`Added ${n} to batch queue`);
@@ -1396,15 +1510,15 @@ function updateQueueUI(){
 async function writeOne(idx){
   const item=S.queue[idx];item.status='running';updateQueueUI();
   try{
-    const art=await batchGenArt(item.kw);
+    const art=await batchGenArt(item.kw,item.pillar||'');
     item.article=art;item.status='done';
     // Save to history with a minimal score
     const sc=scoreArt(art);
-    S.history.unshift({title:item.kw,article:art,score:sc,date:new Date().toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'}),pillar:''});
+    S.history.unshift({title:item.kw,article:art,score:sc,date:new Date().toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'}),pillar:item.pillar||''});
     if(S.history.length>50)S.history.pop();
     renderHistory();
     const hb=document.getElementById('hBadge');if(hb){hb.textContent=S.history.length;hb.style.display='inline'}
-    await publishWP(art,item.kw);
+    await publishWP(art,item.kw,item.pillar||'');
     S.artCount++;updateCost();
   }catch{item.status='error'}
   updateQueueUI();
@@ -1428,11 +1542,11 @@ async function runBatch(){
       const art=await batchGenArt(item.kw);
       item.article=art;item.status='done';
       const bsc=scoreArt(art);
-      S.history.unshift({title:item.kw,article:art,score:bsc,date:new Date().toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'}),pillar:''});
+      S.history.unshift({title:item.kw,article:art,score:bsc,date:new Date().toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'}),pillar:item.pillar||''});
       if(S.history.length>50)S.history.pop();
       renderHistory();
       const hbb=document.getElementById('hBadge');if(hbb){hbb.textContent=S.history.length;hbb.style.display='inline'}
-      await publishWP(art,item.kw);
+      await publishWP(art,item.kw,item.pillar||'');
       S.artCount++;updateCost();
     }catch{item.status='error'}
     done++;updateQueueUI();
@@ -1467,16 +1581,21 @@ function autoDetectFormat(kw){
   return 'listicle';
 }
 
-async function batchGenArt(kw){
+async function batchGenArt(kw, pillarKey){
   const region=document.getElementById('bRegion').value;
   const reader=document.getElementById('bReader').value;
   const length=document.getElementById('bLen').value;
   const bFmtKey=document.getElementById('bFormat').value;
+  // Use explicit pillar if provided, else use batch pillar selector
+  const bPillarRaw=document.getElementById('bPillar')?.value||'auto';
+  const resolvedPillarKey=(pillarKey&&pillarKey!=='auto')?pillarKey:(bPillarRaw!=='auto'?bPillarRaw:'');
+  const pillarInfo=resolvedPillarKey&&PILLARS[resolvedPillarKey]?PILLARS[resolvedPillarKey]:null;
   const fmtKey=bFmtKey==='auto'?autoDetectFormat(kw):bFmtKey;
   const fmt=FORMATS[fmtKey]||FORMATS.listicle;
   const words=length==='long'?'1800–2200':'1000–1400';
   const regionNote=region&&region!=='Malaysia (General)'?`Focus on ${region} specifically — reference local areas, shops, and landmarks within ${region}.`:`Cover Malaysia broadly with examples from KL, Penang, JB where relevant.`;
   const sys=defaultSys()+'\n\n'+ART_SYS;
+  const pillarLine=pillarInfo?`\nContent Pillar: ${pillarInfo.name}\nPillar guidance: ${pillarInfo.artHint}`:'';
   return claude(`Write a ${words}-word SEO article for theeveryday.men.
 
 Write with the authority and subject-matter depth of Real Men Real Style, grounded in the practical Malaysian context of MyWeekendPlan. Opinionated, knowledgeable, first-person where natural. No filler. No generic padding. The reader should feel better-informed and slightly more refined after reading.
@@ -1484,7 +1603,7 @@ Write with the authority and subject-matter depth of Real Men Real Style, ground
 ARTICLE FORMAT: ${fmt.name}
 Keyword/Title: "${kw}"
 Region: ${region}
-Reader type: ${reader}
+Reader type: ${reader}${pillarLine}
 
 FORMAT INSTRUCTIONS:
 - Intro: ${fmt.introStyle}
@@ -1554,8 +1673,12 @@ function renderAuth(cluster){
 
 function addAuthToBatch(){
   let n=0;
+  const authPillarKey=document.getElementById('authRegion')?.dataset?.pillar||'carry';
   S.authItems.forEach(item=>{
-    if(!S.queue.find(i=>i.kw===item.title)){S.queue.push({kw:item.title,kd:item.kd||'',status:'pending',article:null});n++}
+    if(!S.queue.find(i=>i.kw===item.title)){
+      S.queue.push({kw:item.title,kd:item.kd||'',status:'pending',article:null,pillar:authPillarKey});
+      n++;
+    }
   });
   updateQueueUI();updateBadge();
   toast(`Added ${n} articles to batch queue`);
@@ -1730,6 +1853,358 @@ function populateRegions(){
 }
 
 // ─── ARTICLE FORMATS ─────────────────────────────────────────
+// ════════════════════════════════════════════════════════════
+// CONTENT INTELLIGENCE
+// ════════════════════════════════════════════════════════════
+const CI = {
+  competitors: [],   // [{url, name, articles:[{title,url}]}]
+  schedule: [],      // [{day, title, pillar, format, source, sourceUrl, skip, editing}]
+  running: false,
+  paused: false,
+};
+
+// ── Competitor management ─────────────────────────────────
+function addCompetitor(){
+  const raw=document.getElementById('ciUrl').value.trim();
+  if(!raw)return toast('Enter a URL first');
+  let url=raw;
+  if(!/^https?:\/\//i.test(url))url='https://'+url;
+  url=url.replace(/\/+$/,'');
+  if(CI.competitors.find(c=>c.url===url))return toast('Already added');
+  CI.competitors.push({url,name:url.replace(/^https?:\/\/(www\.)?/,'').split('/')[0],articles:[]});
+  document.getElementById('ciUrl').value='';
+  renderCompetitors();
+}
+
+function removeCompetitor(i){
+  CI.competitors.splice(i,1);
+  renderCompetitors();
+}
+
+function renderCompetitors(){
+  const el=document.getElementById('compList');
+  if(!CI.competitors.length){el.innerHTML='';return}
+  el.innerHTML=CI.competitors.map((c,i)=>`
+    <div class="comp-card">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="cc-name">${c.name}</div>
+          <div class="cc-count">${c.articles.length?c.articles.length+' articles found':c.url}</div>
+        </div>
+        <button class="btn btn-g btn-sm" onclick="removeCompetitor(${i})">✕</button>
+      </div>
+    </div>`).join('');
+  // Show step 2 once we have competitors
+  document.getElementById('ci2').style.display='block';
+}
+
+// ── Sitemap fetching ──────────────────────────────────────
+async function fetchSitemap(baseUrl){
+  // Try common sitemap locations in order
+  const candidates=[
+    baseUrl+'/sitemap_index.xml',
+    baseUrl+'/sitemap.xml',
+    baseUrl+'/post-sitemap.xml',
+    baseUrl+'/page-sitemap.xml',
+  ];
+  for(const url of candidates){
+    try{
+      const r=await fetch('/api/wp?path=/__tem_proxy__&_proxyTarget='+encodeURIComponent(url),{
+        headers:{'x-wp-url':baseUrl,'x-wp-auth':'noauth'},
+      });
+      if(!r.ok)continue;
+      const text=await r.text();
+      if(text.includes('<urlset')||text.includes('<sitemapindex'))return text;
+    }catch{}
+  }
+  return null;
+}
+
+function parseSitemapUrls(xml){
+  // Extract all <loc> values from sitemap XML
+  const matches=[...xml.matchAll(/<loc>\s*([^<]+)\s*<\/loc>/g)];
+  return matches.map(m=>m[1].trim()).filter(u=>u);
+}
+
+function isArticleUrl(url){
+  // Filter out admin, category, tag, author, page, attachment URLs
+  return !/\/(category|tag|author|page|wp-admin|wp-content|feed|attachment|sitemap)\//i.test(url)
+    && /\.(html?)?$/i.test(url)||!/\.[a-z]{2,4}$/i.test(url);
+}
+
+// Extract article titles from a list of URLs using Claude
+async function extractTitlesFromUrls(urls, siteName){
+  // Claude is given the URL list and asked to infer article topics from slugs
+  // This avoids needing to fetch each page individually
+  const slugs=urls.slice(0,300).map(u=>{
+    const slug=u.split('/').filter(Boolean).pop()||'';
+    return slug.replace(/[-_]/g,' ').replace(/\.(html?|php)$/i,'');
+  }).filter(s=>s.length>3&&!/^\d+$/.test(s));
+
+  if(!slugs.length)return [];
+
+  const prompt=`You are analysing article slugs from the website "${siteName}" to understand what topics they have covered.
+
+Here are up to 300 article slugs (cleaned from URLs):
+${slugs.slice(0,300).join('\n')}
+
+Return a JSON array of objects — one per unique TOPIC (not per slug — deduplicate very similar topics):
+[{"title":"Clean readable article title inferred from slug","category":"food|lifestyle|shopping|grooming|style|home|automotive|travel|health|gifts|finance|maintenance|other","intent":"listicle|review|guide|local|comparison|howto"}]
+
+Rules:
+- Infer a clean, readable title from each slug
+- Group very similar slugs into one topic (e.g. "best-cafes-kl-2022" and "best-cafes-kuala-lumpur" = one topic: "Best Cafes in Kuala Lumpur")
+- Skip pure admin/archive/about/contact slugs
+- Return max 200 unique topics
+- Return ONLY the JSON array`;
+
+  const raw=await claude(prompt);
+  return safeJSON(raw);
+}
+
+// ── Main analysis flow ────────────────────────────────────
+async function analyseCompetitors(){
+  if(!CI.competitors.length)return toast('Add at least one competitor URL first');
+  ld('lAnalyse',true);
+  const status=document.getElementById('analyseStatus');
+
+  for(let i=0;i<CI.competitors.length;i++){
+    const comp=CI.competitors[i];
+    status.textContent=`Fetching sitemap: ${comp.name}...`;
+
+    try{
+      // Try to get sitemap via our proxy
+      const sitemapXml=await fetchSitemapViaProxy(comp.url);
+      let urls=[];
+      if(sitemapXml){
+        const allUrls=parseSitemapUrls(sitemapXml);
+        // If this is a sitemap index, fetch child sitemaps
+        if(sitemapXml.includes('<sitemapindex')){
+          const childSitemaps=allUrls.filter(u=>u.endsWith('.xml')).slice(0,5);
+          for(const csUrl of childSitemaps){
+            try{
+              const csXml=await fetchSitemapViaProxy(comp.url,csUrl);
+              if(csXml)urls.push(...parseSitemapUrls(csXml));
+            }catch{}
+          }
+        } else {
+          urls=allUrls;
+        }
+      }
+
+      // Filter to likely article URLs
+      urls=urls.filter(u=>u.startsWith(comp.url)&&isArticleUrl(u));
+      status.textContent=`Found ${urls.length} URLs on ${comp.name}. Analysing topics...`;
+
+      // Use Claude to extract topics from slugs
+      if(urls.length>0){
+        const topics=await extractTitlesFromUrls(urls,comp.name);
+        comp.articles=topics.map(t=>({title:t.title,category:t.category,intent:t.intent,sourceUrl:comp.url}));
+      } else {
+        // Fallback: ask Claude to generate topics based on site name/category
+        status.textContent=`Could not read sitemap for ${comp.name}. Using AI to infer topics...`;
+        comp.articles=await inferTopicsFromSite(comp.url,comp.name);
+      }
+
+      renderCompetitors();
+    }catch(e){
+      status.textContent=`Error on ${comp.name}: ${e.message}`;
+      comp.articles=await inferTopicsFromSite(comp.url,comp.name);
+    }
+  }
+
+  const total=CI.competitors.reduce((s,c)=>s+c.articles.length,0);
+  status.textContent=`Analysis complete — ${total} total topics found across ${CI.competitors.length} site(s)`;
+  ld('lAnalyse',false);
+}
+
+async function fetchSitemapViaProxy(baseUrl, specificUrl){
+  const targets=specificUrl?[specificUrl]:[
+    baseUrl+'/sitemap_index.xml',
+    baseUrl+'/sitemap.xml',
+    baseUrl+'/post-sitemap.xml',
+  ];
+  for(const target of targets){
+    try{
+      // Use Vercel proxy to fetch the XML (bypasses CORS)
+      const r=await fetch('/api/sitemap?url='+encodeURIComponent(target));
+      if(!r.ok)continue;
+      const text=await r.text();
+      if(text.includes('<url')||text.includes('<sitemap'))return text;
+    }catch{}
+  }
+  return null;
+}
+
+async function inferTopicsFromSite(url,name){
+  // Fallback when sitemap isn't accessible: ask Claude to generate likely topics
+  const prompt=`The website "${name}" (${url}) is a Malaysian lifestyle/men's content site.
+Based on the URL and site name, generate 80 article topics they would likely have covered.
+Return JSON: [{"title":"...","category":"food|lifestyle|shopping|grooming|style|home|automotive|travel|health|gifts|finance|maintenance|other","intent":"listicle|review|guide|local|comparison|howto"}]
+Return ONLY the JSON array.`;
+  try{
+    const raw=await claude(prompt);
+    return safeJSON(raw);
+  }catch{return[]}
+}
+
+// ── Schedule generation ───────────────────────────────────
+async function generateSchedule(){
+  const allArticles=CI.competitors.flatMap(c=>c.articles);
+  if(!allArticles.length)return toast('Analyse competitors first');
+
+  const apd=parseInt(document.getElementById('ciApd').value)||3;
+  const days=parseInt(document.getElementById('ciDays').value)||90;
+  const style=document.getElementById('ciStyle').value;
+  const total=Math.min(apd*days, allArticles.length*2); // can generate up to 2x competitor articles
+
+  ld('lSched',true);
+  document.getElementById('analyseStatus').textContent=`Generating ${total}-article schedule...`;
+
+  try{
+    const allTitles=allArticles.map(a=>`[${a.category}|${a.intent}] ${a.title}`).join('\n');
+    const prompt=`You are the editor-in-chief of theeveryday.men — a Malaysian men's lifestyle blog.
+You have analysed the following competitor articles (from ${CI.competitors.map(c=>c.name).join(', ')}):
+
+${allTitles.slice(0,8000)}
+
+Generate a ${days}-day publishing schedule of ${total} articles for theeveryday.men.
+Each article must be a TEM-original version of a competitor topic: same intent, but:
+- Written for Malaysian men aged 27–42 (not general audience)
+- RMRS voice: authoritative, opinionated, no filler
+- Malaysian context: RM pricing, local brands, local places
+- Style guideline: ${style==='mix'?'Use listicle/local format for food/automotive/local topics. Use editorial/educational format for style/grooming/lifestyle topics.':style==='local'?'All articles focus on Malaysian specifics — locations, brands, RM prices.':'Every article gets the full RMRS editorial voice with Malaysian context.'}
+
+Return ONLY a JSON array of ${total} objects:
+[{
+  "day": 1,
+  "title": "TEM article title (40–60 chars, no year)",
+  "pillar": "dress|carry|grooming|space|gifts|value|maintenance",
+  "format": "listicle|howto|review|xvsy|buyers_guide|local_guide|cost_breakdown|beginners_guide",
+  "angle": "one sentence: the unique TEM angle on this topic",
+  "kw": "2–4 word primary keyword slug"
+}]
+
+Rules:
+- Spread articles evenly across all 7 pillars
+- Mix formats — no more than 30% listicles
+- Day 1–${Math.min(30,days)}: easiest/highest-traffic topics first
+- No duplicate topics
+- Titles must be specific and compelling, not generic`;
+
+    const raw=await claude(prompt,'',6000);
+    CI.schedule=safeJSON(raw);
+    // Mark all as active (not skipped) by default
+    CI.schedule=CI.schedule.map(item=>({...item,skip:false,editing:false}));
+    renderSchedule();
+    document.getElementById('ci3').style.display='block';
+    document.getElementById('ci3').scrollIntoView({behavior:'smooth'});
+  }catch(e){
+    toast('Schedule generation failed: '+e.message,5000);
+  }
+  ld('lSched',false);
+  document.getElementById('analyseStatus').textContent='';
+}
+
+// ── Schedule rendering ────────────────────────────────────
+function renderSchedule(){
+  const active=CI.schedule.filter(i=>!i.skip).length;
+  const skipped=CI.schedule.filter(i=>i.skip).length;
+  document.getElementById('schedTotal').textContent=CI.schedule.length;
+  document.getElementById('schedQueued').textContent=active;
+  document.getElementById('schedSkipped').textContent=skipped;
+  const iBadge=document.getElementById('iBadge');
+  if(iBadge){iBadge.textContent=active;iBadge.style.display=active>0?'inline':'none'}
+
+  document.getElementById('schedItems').innerHTML=CI.schedule.map((item,i)=>{
+    const pillarName=PILLARS[item.pillar]?.name||item.pillar||'';
+    return `<div class="sched-item ${item.skip?'si-skip':''}" id="si${i}">
+      <div class="si-day">Day ${item.day}</div>
+      <div style="flex:1">
+        <div class="si-title" id="sit${i}">${item.title}</div>
+        <div class="si-meta">${pillarName} · ${item.format} · ${item.kw}</div>
+        <div class="si-meta" style="font-style:italic;margin-top:2px">${item.angle||''}</div>
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0">
+        <button class="btn btn-g btn-sm" onclick="schedEdit(${i})" title="Edit title">✏️</button>
+        <button class="btn btn-g btn-sm" onclick="schedToggle(${i})" style="${item.skip?'color:var(--gold)':''}" title="${item.skip?'Include':'Skip'}">${item.skip?'↩':'✕'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function schedEdit(i){
+  const item=CI.schedule[i];
+  const titleEl=document.getElementById('sit'+i);
+  if(item.editing){
+    // Save
+    item.title=titleEl.querySelector('input')?.value||item.title;
+    item.editing=false;
+  } else {
+    item.editing=true;
+    titleEl.innerHTML=`<input type="text" value="${item.title.replace(/"/g,'&quot;')}" style="width:100%;padding:4px 8px;font-size:12.5px" onblur="schedSaveEdit(${i},this.value)">`;
+    titleEl.querySelector('input').focus();
+  }
+}
+
+function schedSaveEdit(i,val){
+  if(val.trim())CI.schedule[i].title=val.trim();
+  CI.schedule[i].editing=false;
+  renderSchedule();
+}
+
+function schedToggle(i){
+  CI.schedule[i].skip=!CI.schedule[i].skip;
+  renderSchedule();
+}
+
+function schedSelectAll(){
+  CI.schedule.forEach(i=>i.skip=false);
+  renderSchedule();
+}
+
+function schedSkipAll(){
+  CI.schedule.forEach(i=>i.skip=true);
+  renderSchedule();
+}
+
+// ── Add to batch queue ────────────────────────────────────
+function addSchedToBatch(){
+  const active=CI.schedule.filter(i=>!i.skip);
+  if(!active.length)return toast('No articles selected');
+  let added=0;
+  active.forEach(item=>{
+    if(!S.queue.find(q=>q.kw===item.title)){
+      S.queue.push({
+        kw:item.title,
+        kd:'',
+        status:'pending',
+        article:null,
+        pillar:item.pillar||'carry',
+        format:item.format||'listicle',
+      });
+      added++;
+    }
+  });
+  updateQueueUI();updateBadge();
+  toast(`Added ${added} articles to Batch Queue`);
+  document.querySelector('[data-panel="batch"]').click();
+}
+
+// ── Run schedule immediately ──────────────────────────────
+async function runScheduleNow(){
+  const active=CI.schedule.filter(i=>!i.skip);
+  if(!active.length)return toast('No articles selected');
+
+  // Push all to batch queue then trigger run
+  addSchedToBatch();
+  // Small delay then navigate to batch and start
+  setTimeout(()=>{
+    document.querySelector('[data-panel="batch"]').click();
+    setTimeout(()=>runBatch(),500);
+  },300);
+}
+
 const FORMATS = {
 
   listicle:{
